@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Мини-Factorio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#08111a;color:#e8f1ff}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cursor:grab;display:block}
+canvas.dragging{cursor:grabbing}
+.panel{background:rgba(10,20,30,.72);border-radius:10px;backdrop-filter:blur(3px);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#topbar{position:fixed;left:8px;right:8px;top:8px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;z-index:10}
+.tbtn{background:rgba(18,115,165,.85);color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+#goal{color:#7ee787;font-weight:bold;font-size:12.5px;margin:0 6px}
+#hud{display:flex;flex-wrap:wrap;gap:5px;flex:1;justify-content:flex-end}
+.res{background:rgba(255,255,255,.07);border-radius:6px;padding:3px 7px;font-size:12px;white-space:nowrap}
+.res b{color:#8fe3ff}
+.res small{color:#7ee787;font-size:11px;margin-left:2px}
+.res small.neg{color:#ff8a7a}
+#sidebar{position:fixed;left:8px;top:90px;width:106px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;z-index:10}
+.sbtn{position:relative;background:rgba(255,255,255,.08);border:1px solid transparent;border-radius:8px;color:#e8f1ff;font-size:18px;padding:8px 0;text-align:center;cursor:pointer}
+.sbtn:hover{background:rgba(255,255,255,.17)}
+.sbtn.active{background:rgba(14,95,138,.9);border-color:#7fd4ff;box-shadow:0 0 10px rgba(30,144,255,.55)}
+.sbtn .tip{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:#081520;border:1px solid #33566e;color:#e8f1ff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s;z-index:30}
+.sbtn:hover .tip{opacity:1}
+#controls{position:fixed;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;padding:6px;z-index:10;flex-wrap:wrap;justify-content:flex-end}
+#controls button{background:rgba(255,255,255,.1);border:none;color:#e8f1ff;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}
+#controls button:hover{background:rgba(255,255,255,.2)}
+#rotInfo{font-size:13px;color:#ffd166;padding:0 6px}
+#infoPanel{position:fixed;left:8px;bottom:8px;width:310px;max-width:calc(100vw - 16px);padding:10px 12px;z-index:10;display:none;pointer-events:none}
+#infoPanel h4{color:#ffd166;font-size:15px;margin-bottom:2px}
+#infoPanel .desc{color:#9fb8c9;font-size:12px;margin-bottom:6px;line-height:1.35}
+#infoPanel .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:2px 0;border-top:1px solid rgba(127,163,184,.18)}
+#infoPanel .row span:first-child{color:#8fa8bd}
+#infoPanel .row span:last-child{color:#e8f1ff;text-align:right}
+#infoPanel .ok{color:#7ee787!important}
+#infoPanel .warn{color:#ffb347!important}
+#infoPanel .bad{color:#ff6b6b!important}
+#helpBox{position:fixed;right:8px;bottom:60px;width:360px;max-width:calc(100vw - 16px);padding:12px 14px;font-size:12.5px;line-height:1.55;z-index:12;display:none}
+#helpBox b{color:#8fe3ff}
+#helpBox table{width:100%;border-collapse:collapse;margin-top:6px}
+#helpBox td{padding:2px 4px;border-top:1px solid rgba(127,163,184,.2)}
+#recipePanel{position:fixed;inset:0;background:rgba(3,10,16,.75);display:none;align-items:center;justify-content:center;z-index:40}
+#recipeBox{background:#12202b;border:2px solid #7fd4ff;border-radius:14px;padding:18px;max-width:520px;width:92%}
+#recipeBox h3{color:#7fd4ff;margin-bottom:8px}
+#recipeBox p{color:#a9c3d6;font-size:13px;margin-bottom:12px}
+.recipe{display:block;width:100%;text-align:left;background:#1b2c3a;border:1px solid #33566e;color:#e8f1ff;border-radius:9px;padding:10px;margin-bottom:8px;cursor:pointer;font-size:13px}
+.recipe:hover{background:#25384a;border-color:#7fd4ff}
+.recipe.selected{background:#0e5f8a;border-color:#7fd4ff}
+.recipe small{color:#9fd4ff}
+#closeRecipe{width:100%;background:#7a3410;border:1px solid #ffb347;color:#fff;border-radius:9px;padding:9px;cursor:pointer}
+
+.sbtn{display:flex;align-items:center;justify-content:center;padding:6px 0!important;height:44px}
+.sbtn svg{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5));transition:transform .12s}
+.sbtn:hover svg{transform:scale(1.12)}
+.sbtn.active svg{transform:scale(1.08)}
+.sbtn.locked{opacity:.3;filter:grayscale(1);cursor:not-allowed}
+#researchPanel{position:fixed;inset:0;background:rgba(3,10,16,.78);display:none;align-items:center;justify-content:center;z-index:45}
+#researchBox{position:relative;background:#0f1a24;border:2px solid #7ee787;border-radius:14px;width:min(900px,96vw);height:min(600px,92vh);display:flex;flex-direction:column;padding:12px}
+#rHead{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#rHead h3{color:#7ee787;white-space:nowrap}
+#rCur{flex:1;font-size:13px;color:#cfe8d5}
+#closeResearch{background:#7a3410;border:1px solid #ffb347;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+#rScroll{flex:1;overflow:auto;background:#0a121a;border-radius:10px;border:1px solid #23394a}
+#rTree{position:relative}
+.tile{position:absolute;width:72px;height:72px;border-radius:6px;border:2px solid #000a;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
+.tile svg{width:48px;height:48px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+.tile.done{background:linear-gradient(#58c55a,#2f8a35)}
+.tile.cur{background:linear-gradient(#f5a03a,#c8661a);box-shadow:0 0 0 3px #ffd166,0 0 14px #ffb347}
+.tile.avail{background:linear-gradient(#c94545,#8c2525)}
+.tile.locked{background:linear-gradient(#4a555e,#33404a);opacity:.7}
+.tile:hover{filter:brightness(1.18)}
+.tile .lvl{position:absolute;right:3px;top:2px;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.tile .bar{position:absolute;left:4px;right:4px;bottom:4px;height:6px;background:#0008;border-radius:3px;overflow:hidden;display:none}
+.tile .bar i{display:block;height:100%;background:#7ee787}
+#rTip{position:absolute;right:22px;top:62px;width:280px;background:#0b141c;border:1px solid #33566e;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;display:none;pointer-events:none;z-index:5;box-shadow:0 4px 18px #000a}
+#rTip h4{color:#ffd166;font-size:15px;margin-bottom:4px}
+#rTip h4 small{color:#9fb8c9;font-weight:normal}
+#rTip .trow{padding:2px 0;border-top:1px solid rgba(127,163,184,.18)}
+#rTip .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff4d4d;border:1px solid #ffd0d0;vertical-align:-1px}
+#rTip .dot.g{background:#4cc45a;border-color:#d0ffd5}
+#rTip .desc{color:#9fb8c9;margin-top:5px}
+#rTip .st{margin-top:6px;font-weight:bold}
+#rTip .st.done{color:#7ee787}#rTip .st.cur{color:#ffb347}#rTip .st.avail{color:#8fe3ff}#rTip .st.locked{color:#ff8a7a}
+#researchBtn{position:fixed;left:8px;bottom:90px;z-index:10;background:rgba(126,231,135,.85);border:none;color:#06210f;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer;font-weight:bold}
+
+#startScreen{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 40%,#12304a 0%,#08111a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+#startScreen h1{color:#7fd4ff;font-size:38px;text-shadow:0 0 18px rgba(30,144,255,.6)}
+#startScreen p{color:#9fb8c9;max-width:460px;line-height:1.5;font-size:14px}
+#startScreen button{border:none;border-radius:12px;padding:14px 26px;font-size:17px;cursor:pointer;color:#fff}
+#playFs{background:linear-gradient(180deg,#1b8bc4,#0b5a85);box-shadow:0 0 18px rgba(30,144,255,.5)}
+#playWin{background:rgba(255,255,255,.12);font-size:14px!important;padding:9px 18px!important}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar" class="panel">
+  <button class="tbtn" id="startBtn">🎲 Новая карта</button>
+  <button class="tbtn" id="saveGame">Сохранить</button><button class="tbtn" id="exportGame">Экспорт</button><button class="tbtn" id="importGame">Загрузить файл</button><input id="saveFile" type="file" accept=".json,application/json" hidden><span id="saveStatus" style="font-size:11px;color:#b9d8bd" role="status"></span>
+  <span id="goal">Цель: изучить все новые технологии</span>
+  <div id="hud">
+    <div class="res">Fe руда <b id="ironOre">0</b><small id="ironOreR"></small></div>
+    <div class="res">Cu руда <b id="copperOre">0</b><small id="copperOreR"></small></div>
+    <div class="res">Уголь <b id="coal">0</b><small id="coalR"></small></div>
+    <div class="res">Fe пласт. <b id="ironPlate">0</b><small id="ironPlateR"></small></div>
+    <div class="res">Cu пласт. <b id="copperPlate">0</b><small id="copperPlateR"></small></div>
+    <div class="res">Шестерни <b id="gear">0</b><small id="gearR"></small></div>
+    <div class="res">Провода <b id="wire">0</b><small id="wireR"></small></div>
+    <div class="res">Схемы <b id="circuit">0</b><small id="circuitR"></small></div>
+    <div class="res">🔴 Красная наука <b id="redScience">0</b><small id="redScienceR"></small></div>
+    <div class="res">🟢 Зелёная наука <b id="greenScience">0</b><small id="greenScienceR"></small></div>
+    <div class="res">🌲 Дерево <b id="wood">0</b><small id="woodR"></small></div>
+    <div class="res">⚡ Энергия <b id="power">0</b><small id="powerR"></small></div>
+  </div>
+</div>
+
+<div id="sidebar" class="panel">
+  <button class="sbtn" data-tool="miner"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="20" height="11" rx="3" fill="#55606a" stroke="#1b2229" stroke-width="1.5"/><rect x="9" y="8" width="14" height="5" rx="2" fill="#2a3239"/><circle cx="13" cy="10.5" r="1.4" fill="#f0b030"/><circle cx="19" cy="10.5" r="1.4" fill="#f0b030"/><path d="M16 16v4" stroke="#8a949d" stroke-width="3"/><path d="M11 20h10l-5 8z" fill="#f0a020" stroke="#7a4a08" stroke-width="1.5"/><path d="M13.5 23h5" stroke="#fff3" stroke-width="1.5"/></svg><span class="tip">Бур 3×3</span></button>
+  <button class="sbtn" data-tool="electricMiner"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="20" height="11" rx="3" fill="#2f5d7a" stroke="#0d2233" stroke-width="1.5"/><rect x="9" y="8" width="14" height="5" rx="2" fill="#16293a"/><circle cx="13" cy="10.5" r="1.4" fill="#7fd4ff"/><circle cx="19" cy="10.5" r="1.4" fill="#7fd4ff"/><path d="M16 16v4" stroke="#8a949d" stroke-width="3"/><path d="M11 20h10l-5 8z" fill="#f0a020" stroke="#7a4a08" stroke-width="1.5"/><path d="M27 1l-6 8h4l-2.5 7 8-9.5h-4.5z" fill="#ffd166" stroke="#7a5a08" stroke-width="1"/></svg><span class="tip">Электрический бур 3×3</span></button>
+  <button class="sbtn" data-tool="belt"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="26" height="12" rx="4" fill="#343d44" stroke="#14181b" stroke-width="1.5"/><path d="M8 13l4 3-4 3M15 13l4 3-4 3M22 13l4 3-4 3" stroke="#ffb347" stroke-width="2"/></svg><span class="tip">Конвейер</span></button>
+  <button class="sbtn" data-tool="undergroundBelt"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h8" stroke="#8a949d" stroke-width="3"/><path d="M5 12h6" stroke="#ffb347" stroke-width="2.5"/><path d="M11 12l4 0" stroke="#ffb347" stroke-width="2.5"/><path d="M14 8l5 4-5 4" stroke="#ffb347" stroke-width="2.5"/><rect x="18" y="16" width="11" height="9" rx="3" fill="#2a3239" stroke="#8a949d" stroke-width="1.5"/><path d="M21 20.5h5" stroke="#ffb347" stroke-width="2"/><path d="M4 26h24" stroke="#6b5a3a" stroke-width="2" stroke-dasharray="3 3"/></svg><span class="tip">Подземный конвейер</span></button>
+  <button class="sbtn" data-tool="splitter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h9" stroke="#ffb347" stroke-width="3"/><rect x="10" y="10" width="6" height="12" rx="2" fill="#6b4a1f" stroke="#ffb347" stroke-width="1.5"/><path d="M16 12h5l4-4M16 20h5l4 4" stroke="#ffd166" stroke-width="3"/><path d="M22 6l4 2-2 4M22 26l4-2-2-4" stroke="#ffd166" stroke-width="2.5"/></svg><span class="tip">Разделитель</span></button>
+  <button class="sbtn" data-tool="inserter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="12" height="6" rx="2" fill="#4a5258" stroke="#1b2229" stroke-width="1.5"/><path d="M10 22V14l9-7" stroke="#cfd5da" stroke-width="3.5"/><circle cx="10" cy="14" r="2.5" fill="#ffb347" stroke="#1b2229" stroke-width="1"/><path d="M19 7l5 2M19 7l2 5" stroke="#e8c24a" stroke-width="3"/></svg><span class="tip">Ручной манипулятор</span></button>
+  <button class="sbtn" data-tool="electricInserter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="12" height="6" rx="2" fill="#264a63" stroke="#0d2233" stroke-width="1.5"/><path d="M10 22V14l9-7" stroke="#a8e6ff" stroke-width="3.5"/><circle cx="10" cy="14" r="2.5" fill="#7fd4ff" stroke="#0d2233" stroke-width="1"/><path d="M19 7l5 2M19 7l2 5" stroke="#7fd4ff" stroke-width="3"/><path d="M26 18l-4 6h3l-2 5 6-7h-3z" fill="#ffd166" stroke="#7a5a08" stroke-width="1"/></svg><span class="tip">Электрический манипулятор</span></button>
+  <button class="sbtn" data-tool="pump"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="19" width="24" height="9" rx="3" fill="#3d86b3" stroke="#0e2a3d" stroke-width="1.5"/><path d="M16 3c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#7fd4ff" stroke="#0e5f8a" stroke-width="1.8"/><path d="M12.5 15a3.5 3.5 0 0 0 3 3.5" stroke="#fff" stroke-width="1.5" opacity=".8"/></svg><span class="tip">Насос</span></button>
+  <button class="sbtn" data-tool="pipe"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12a4 4 0 0 1 4 4v14" stroke="#1b3a50" stroke-width="10"/><path d="M4 9h12a4 4 0 0 1 4 4v14" stroke="#4aa3d8" stroke-width="6"/><path d="M4 7.5h12" stroke="#bfe8ff" stroke-width="1.2" opacity=".7"/><rect x="2" y="5" width="4" height="8" rx="1.5" fill="#79858e"/><rect x="16" y="25" width="8" height="4" rx="1.5" fill="#79858e"/></svg><span class="tip">Труба</span></button>
+  <button class="sbtn" data-tool="undergroundPipe"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h9" stroke="#1d3a50" stroke-width="8"/><path d="M3 10h9" stroke="#9a6be0" stroke-width="4.5"/><path d="M13 10h6" stroke="#9a6be0" stroke-width="2" stroke-dasharray="2 3"/><path d="M20 22h9" stroke="#1d3a50" stroke-width="8"/><path d="M20 22h9" stroke="#9a6be0" stroke-width="4.5"/><path d="M13 22h6" stroke="#9a6be0" stroke-width="2" stroke-dasharray="2 3"/><path d="M3 27h26" stroke="#6b5a3a" stroke-width="2" stroke-dasharray="3 3"/></svg><span class="tip">Подземная труба</span></button>
+  <button class="sbtn" data-tool="boiler"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="26" height="12" rx="6" fill="#7b8590" stroke="#161b20" stroke-width="1.5"/><rect x="3" y="14" width="9" height="12" rx="4.5" fill="#5f2d18" stroke="#1d0d06" stroke-width="1.5"/><path d="M15 17v6M19 17v6M23 17v6" stroke="#0004" stroke-width="1.5"/><path d="M7.5 3c3 3 4 5 4 7.5a4 4 0 0 1-8 0c0-1.6.8-2.4 1.5-3.5.3 1 .8 1.5 1.5 1.5C6.5 6.5 6.8 5 7.5 3z" fill="#ff8a1f" stroke="#a33a00" stroke-width="1.2"/><path d="M7.5 8.5c1.2 1 1.8 1.8 1.8 2.8a1.8 1.8 0 0 1-3.6 0c0-.8.6-1.5 1.8-2.8z" fill="#ffe27a"/></svg><span class="tip">Котёл 3×2</span></button>
+  <button class="sbtn" data-tool="turbine"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="13" fill="#10181e" stroke="#9bbccc" stroke-width="2"/><g fill="#d6e4ec" stroke="#6f8e9e" stroke-width="1"><path d="M16 16C15 9 17 5 21 5c1 4-1 8-5 11z"/><path d="M16 16c7-1 11 1 11 5-4 1-8-1-11-5z"/><path d="M16 16c1 7-1 11-5 11-1-4 1-8 5-11z"/><path d="M16 16C9 17 5 15 5 11c4-1 8 1 11 5z"/></g><circle cx="16" cy="16" r="3" fill="#e7c14b" stroke="#6a5316" stroke-width="1.2"/></svg><span class="tip">Турбина 3×3</span></button>
+  <button class="sbtn" data-tool="furnace"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 28V12a11 11 0 0 1 22 0v16z" fill="#a2927b" stroke="#3b3228" stroke-width="1.8"/><path d="M5 17h22M5 23h22M13 12v5M20 12v5M9 17v6M16 17v6M23 17v6" stroke="#3b3228" stroke-width="1" opacity=".5"/><rect x="10" y="17" width="12" height="11" rx="5" fill="#1b110a" stroke="#2c2118" stroke-width="1.5"/><path d="M16 27c-3 0-4-2-3-4 .5 1 1 1.2 1.5 1 0-1.5.5-3 1.5-4 1 1.5 2 2.5 2 4.5 0 1.5-.8 2.5-2 2.5z" fill="#ff8a1f"/><path d="M16 27c-1.2 0-1.8-1-1.2-2 .4.4.8.4 1.2 0 .6.6 1.2 1 1.2 1.2 0 .6-.5.8-1.2.8z" fill="#ffe27a"/><rect x="21" y="2" width="5" height="6" rx="1" fill="#4a3f36" stroke="#241d18" stroke-width="1"/></svg><span class="tip">Печь 2×2 (уголь)</span></button>
+  <button class="sbtn" data-tool="electricFurnace"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="22" rx="5" fill="#7d8a96" stroke="#12181d" stroke-width="1.8"/><rect x="8" y="10" width="16" height="13" rx="3" fill="#120a06" stroke="#a3adb6" stroke-width="1.2"/><path d="M10 14l2-2 2 2 2-2 2 2 2-2M10 19l2-2 2 2 2-2 2 2 2-2" stroke="#ff7a20" stroke-width="1.6"/><path d="M17 3l-4 6h3l-1.5 5 5-7h-3z" transform="translate(0 -1)" fill="#ffd166" stroke="#7a5a08" stroke-width="1"/><circle cx="23" cy="25" r="1.6" fill="#52e07a"/><circle cx="9" cy="25" r="1" fill="#b5c0ca"/></svg><span class="tip">Электрическая печь 3×3</span></button>
+  <button class="sbtn" data-tool="assembler"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="26" height="22" rx="5" fill="#4c6a7e" stroke="#15212b" stroke-width="1.8"/><circle cx="13" cy="15" r="6" fill="#a7c0cf" stroke="#26323b" stroke-width="1.5" stroke-dasharray="3 1.7"/><circle cx="13" cy="15" r="3.8" fill="#a7c0cf" stroke="#26323b" stroke-width="1.2"/><circle cx="13" cy="15" r="1.6" fill="#1c2832"/><circle cx="22" cy="20" r="4" fill="#c6d8e3" stroke="#26323b" stroke-width="1.3" stroke-dasharray="2.4 1.5"/><circle cx="22" cy="20" r="2.2" fill="#c6d8e3" stroke="#26323b" stroke-width="1"/><circle cx="22" cy="20" r="1" fill="#1c2832"/><circle cx="25.5" cy="9" r="1.6" fill="#52e07a"/></svg><span class="tip">Сборщик 3×3</span></button>
+  <button class="sbtn" data-tool="storage"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l12-6 12 6v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#b88442" stroke="#3e2810" stroke-width="1.8"/><path d="M4 11l12 6 12-6" stroke="#3e2810" stroke-width="1.6"/><path d="M16 17v11" stroke="#3e2810" stroke-width="1.6"/><path d="M8 21h5" stroke="#5a3a15" stroke-width="1.6"/><path d="M5.5 12.5l10.5 5v3" stroke="#f0c98a" stroke-width="1" opacity=".6"/></svg><span class="tip">Склад</span></button>
+  <button class="sbtn" data-tool="lab"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4h8M13.5 4v8L6 25a2.5 2.5 0 0 0 2.2 3.5h15.6A2.5 2.5 0 0 0 26 25l-7.5-13V4" fill="#17242e" stroke="#bfe9d0" stroke-width="2"/><path d="M8.2 21.5h15.6l2.2 3.5a2.5 2.5 0 0 1-2.2 3.5H8.2A2.5 2.5 0 0 1 6 25z" fill="#7ee787" stroke="none"/><circle cx="14" cy="23.5" r="1.6" fill="#d7ffdc"/><circle cx="19.5" cy="25.5" r="1.1" fill="#d7ffdc"/><circle cx="17" cy="9" r="1.2" fill="#7ee787"/><circle cx="19" cy="6" r="1" fill="#7ee787" opacity=".7"/></svg><span class="tip">Исследовательский центр 3×3</span></button>
+  <button class="sbtn" data-tool="axe"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 28L20 11" stroke="#8a5a2b" stroke-width="3.6"/><path d="M7 28L20 11" stroke="#c48a4a" stroke-width="1" opacity=".7"/><path d="M15 6l8-3 6 7-4 7-6-1z" fill="#cfd5da" stroke="#3f464c" stroke-width="1.6"/><path d="M19 7l6 5" stroke="#fff" stroke-width="1.2" opacity=".7"/></svg><span class="tip">Топор — вырубать лес</span></button>
+  <button class="sbtn" data-tool="pole"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round"><path d="M16 29V6" stroke="#6b4a2b" stroke-width="4"/><path d="M16 29V6" stroke="#b07f48" stroke-width="1.2" opacity=".7"/><path d="M7 9h18" stroke="#8a6038" stroke-width="3"/><circle cx="7" cy="8" r="2" fill="#e8e8de" stroke="#555" stroke-width=".8"/><circle cx="25" cy="8" r="2" fill="#e8e8de" stroke="#555" stroke-width=".8"/><path d="M1 13q3 4 6-5M31 13q-3 4-6-5" stroke="#7a4a22" stroke-width="1.3"/><path d="M11 29h10" stroke="#3a2a14" stroke-width="3"/></svg><span class="tip">Деревянный столб (1 дерево) — зона 5×5, провод 12</span></button>
+</div>
+
+<div id="infoPanel" class="panel"></div>
+
+<div id="helpBox" class="panel">
+  <b>Управление</b><br>
+  <b>ЛКМ</b> — поставить · <b>ПКМ</b> — убрать (на телефоне долгое нажатие) · <b>R</b> — повернуть · <b>F</b> — полный экран · <b>WASD</b> — камера · колесо/щипок — зум. Нажми на печь или сборщик — рецепт, на исследовательский центр — древо технологий. Лес вырубается топором 🪓 или ПКМ.
+  <table>
+    <tr><td>⛏ Бур</td><td>1 ресурс/с</td></tr>
+    <tr><td>➡ Конвейер</td><td>2 предм./с на полосу (4/с всего)</td></tr>
+    <tr><td>🦾 Манипулятор</td><td>1/с · электрический 2/с (1 ⚡ за перенос)</td></tr>
+    <tr><td>🏭 Печь 2×2</td><td>1 руда → 1 пластина за 2 с (0.5/с)<br>топливо: 1 уголь = 4 плавки</td></tr>
+    <tr><td>🔌 Эл. печь 3×3</td><td>1 пластина за 1 с (1/с), 4 ⚡/с<br>уголь не нужен</td></tr>
+    <tr><td>⚙ Сборщик</td><td>всегда 2 ⚡/с<br>шестерня 2 с · провод 1 с · схема 2 с</td></tr>
+    <tr><td>🔴 Красная наука</td><td>1 Cu пластина + 1 шестерня → 1 пакет за 5 с (0.2/с)</td></tr>
+    <tr><td>🔬 Иссл. центр</td><td>1 красная наука за 3 с, 2 ⚡/с; нужна выбранная технология</td></tr>
+    <tr><td>⛏ Электробур</td><td>2 ресурса/с, 3 ⚡/с (после исследования)</td></tr>
+    <tr><td>🪵 Столб</td><td>1 дерево · зона 5×5 · провод до 12 клеток</td></tr>
+    <tr><td>💧 Насос</td><td>5 воды/с</td></tr>
+    <tr><td>🔥 Котёл</td><td>1 вода/с + 0.25 угля/с → 1 пар/с</td></tr>
+    <tr><td>🌀 Турбина</td><td>1 пар/с → 20 ⚡/с</td></tr>
+  </table>
+</div>
+
+<div id="controls" class="panel">
+  <span id="rotInfo">Поворот: →</span>
+  <button id="rotBtn">🔄 R</button>
+  <button id="zoomIn">➕</button>
+  <button id="zoomOut">➖</button>
+  <button id="centerCam">🎯</button>
+  <button id="helpBtn">❓</button>
+  <button id="fsBtn">⛶</button>
+</div>
+
+<div id="recipePanel">
+  <div id="recipeBox">
+    <h3 id="recipeTitle">Выбор рецепта</h3>
+    <p id="recipeDesc">Выбери, что будет производить здание.</p>
+    <div id="recipeList"></div>
+    <button id="closeRecipe">Закрыть</button>
+  </div>
+</div>
+
+<button id="researchBtn">🔬 Исследования</button>
+
+<div id="researchPanel">
+  <div id="researchBox">
+    <div id="rHead"><h3>🔬 Древо исследований</h3><div id="rCur"></div><button id="closeResearch">✕ Закрыть</button></div>
+    <div id="rScroll"><div id="rTree"></div></div>
+    <div id="rTip"></div>
+  </div>
+</div>
+
+<div id="startScreen">
+  <h1>⚙️ Мини-Factorio</h1>
+  <p>Добывай руду и уголь, плавь пластины, строй электростанцию, производи красную науку и развивай древо технологий.</p>
+  <button id="playFs">▶ Играть на весь экран</button>
+  <button id="playWin">Играть в окне</button>
+</div>
+
+<script>
+const W=100,H=120,S=32,UB_RANGE=5,TPS=60;
+let POWER_CAP=1000;
+const BELT_STEP=1/30;
+let beltMult=1,minerBonus=0,FURN_MULT=1,ASM_MULT=1;
+let pipeDirty=true,powerDirty=true,pipeNets=[],powerLinks=[];
+let inserterMult=1,powerUse=1,WIRE_RANGE=12,COVER_R=2;
+const MINER_POWER=3,LAB_POWER=2,LAB_TIME=180;
+const MINER_TIME=60;
+const PUMP_TIME=12;
+const ASM_POWER=2;
+const EFURNACE_POWER=4;
+const EFURNACE_SPEED=2;
+const TURBINE_POWER=20;
+const SMELTS_PER_COAL=4, STEAM_PER_COAL=4;
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const res={ironOre:0,copperOre:0,coal:0,ironPlate:0,copperPlate:0,gear:0,wire:0,circuit:0,redScience:0,greenScience:0,wood:0,power:0};
+const names={ironOre:'Железная руда',copperOre:'Медная руда',coal:'Уголь',ironPlate:'Железная пластина',copperPlate:'Медная пластина',gear:'Шестерня',wire:'Медный провод',circuit:'Электронная схема',redScience:'Красная наука',greenScience:'Зелёная наука',beltPart:'Деталь конвейера',inserterPart:'Деталь манипулятора'};
+const itemColors={ironOre:'#9fb3c8',copperOre:'#e8a15c',coal:'#222',ironPlate:'#dfe6ee',copperPlate:'#e8a15c',gear:'#ffd166',wire:'#d9894a',circuit:'#7ee787',redScience:'#ff4d4d',greenScience:'#4cc45a',beltPart:'#d6a62a',inserterPart:'#c8742a'};
+let grid=[],buildings=[],underground=[],items=[],tool='miner',rot=0,won=false,mouseX=-1,mouseY=-1,tick=0;
+let camX=0,camY=0,zoom=1,dragging=false,dragMoved=false,lastX=0,lastY=0,pinchDist=0,selected=null;
+let longPressTimer=null,longPressed=false,hist=[];
+const keys={};
+const occ=new Map();
+const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+const arrows=['→','↓','←','↑'];
+const oreTypes=['ironOre','copperOre','coal'];
+
+const furnaceRecipes={
+  ironPlate:{name:'Железная пластина',input:{ironOre:1},output:{ironPlate:1},time:120},
+  copperPlate:{name:'Медная пластина',input:{copperOre:1},output:{copperPlate:1},time:120}
+};
+const assemblerRecipes={
+  gear:{name:'Шестерня',input:{ironPlate:2},output:{gear:1},time:120},
+  wire:{name:'Медный провод ×2',input:{copperPlate:1},output:{wire:2},time:60},
+  circuit:{name:'Электронная схема',input:{ironPlate:1,wire:3},output:{circuit:1},time:120},
+  redScience:{name:'Красная наука',input:{copperPlate:1,gear:1},output:{redScience:1},time:300},
+  beltPart:{name:'Деталь конвейера ×2',input:{gear:1,ironPlate:1},output:{beltPart:2},time:60},
+  inserterPart:{name:'Деталь манипулятора',input:{circuit:1,gear:1,ironPlate:1},output:{inserterPart:1},time:90},
+  greenScience:{name:'Зелёная наука',input:{beltPart:1,inserterPart:1},output:{greenScience:1},time:360}
+};
+const ICONS={"pole":"<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M16 29V6\" stroke=\"#6b4a2b\" stroke-width=\"4\"/><path d=\"M16 29V6\" stroke=\"#b07f48\" stroke-width=\"1.2\" opacity=\".7\"/><path d=\"M7 9h18\" stroke=\"#8a6038\" stroke-width=\"3\"/><circle cx=\"7\" cy=\"8\" r=\"2\" fill=\"#e8e8de\" stroke=\"#555\" stroke-width=\".8\"/><circle cx=\"25\" cy=\"8\" r=\"2\" fill=\"#e8e8de\" stroke=\"#555\" stroke-width=\".8\"/><path d=\"M1 13q3 4 6-5M31 13q-3 4-6-5\" stroke=\"#7a4a22\" stroke-width=\"1.3\"/><path d=\"M11 29h10\" stroke=\"#3a2a14\" stroke-width=\"3\"/></svg>","greenFlask":"<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4h8M13.5 4v8L6 25a2.5 2.5 0 0 0 2.2 3.5h15.6A2.5 2.5 0 0 0 26 25l-7.5-13V4\" fill=\"#17242e\" stroke=\"#bfe9d0\" stroke-width=\"2\"/><path d=\"M8.2 21.5h15.6l2.2 3.5a2.5 2.5 0 0 1-2.2 3.5H8.2A2.5 2.5 0 0 1 6 25z\" fill=\"#4cc45a\"/><circle cx=\"14\" cy=\"23.5\" r=\"1.6\" fill=\"#d7ffdc\"/><circle cx=\"19.5\" cy=\"25.5\" r=\"1.1\" fill=\"#d7ffdc\"/></svg>","miner": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"5\" width=\"20\" height=\"11\" rx=\"3\" fill=\"#55606a\" stroke=\"#1b2229\" stroke-width=\"1.5\"/><rect x=\"9\" y=\"8\" width=\"14\" height=\"5\" rx=\"2\" fill=\"#2a3239\"/><circle cx=\"13\" cy=\"10.5\" r=\"1.4\" fill=\"#f0b030\"/><circle cx=\"19\" cy=\"10.5\" r=\"1.4\" fill=\"#f0b030\"/><path d=\"M16 16v4\" stroke=\"#8a949d\" stroke-width=\"3\"/><path d=\"M11 20h10l-5 8z\" fill=\"#f0a020\" stroke=\"#7a4a08\" stroke-width=\"1.5\"/><path d=\"M13.5 23h5\" stroke=\"#fff3\" stroke-width=\"1.5\"/></svg>", "electricMiner": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"5\" width=\"20\" height=\"11\" rx=\"3\" fill=\"#2f5d7a\" stroke=\"#0d2233\" stroke-width=\"1.5\"/><rect x=\"9\" y=\"8\" width=\"14\" height=\"5\" rx=\"2\" fill=\"#16293a\"/><circle cx=\"13\" cy=\"10.5\" r=\"1.4\" fill=\"#7fd4ff\"/><circle cx=\"19\" cy=\"10.5\" r=\"1.4\" fill=\"#7fd4ff\"/><path d=\"M16 16v4\" stroke=\"#8a949d\" stroke-width=\"3\"/><path d=\"M11 20h10l-5 8z\" fill=\"#f0a020\" stroke=\"#7a4a08\" stroke-width=\"1.5\"/><path d=\"M27 1l-6 8h4l-2.5 7 8-9.5h-4.5z\" fill=\"#ffd166\" stroke=\"#7a5a08\" stroke-width=\"1\"/></svg>", "belt": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"10\" width=\"26\" height=\"12\" rx=\"4\" fill=\"#343d44\" stroke=\"#14181b\" stroke-width=\"1.5\"/><path d=\"M8 13l4 3-4 3M15 13l4 3-4 3M22 13l4 3-4 3\" stroke=\"#ffb347\" stroke-width=\"2\"/></svg>", "undergroundBelt": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 20h8\" stroke=\"#8a949d\" stroke-width=\"3\"/><path d=\"M5 12h6\" stroke=\"#ffb347\" stroke-width=\"2.5\"/><path d=\"M11 12l4 0\" stroke=\"#ffb347\" stroke-width=\"2.5\"/><path d=\"M14 8l5 4-5 4\" stroke=\"#ffb347\" stroke-width=\"2.5\"/><rect x=\"18\" y=\"16\" width=\"11\" height=\"9\" rx=\"3\" fill=\"#2a3239\" stroke=\"#8a949d\" stroke-width=\"1.5\"/><path d=\"M21 20.5h5\" stroke=\"#ffb347\" stroke-width=\"2\"/><path d=\"M4 26h24\" stroke=\"#6b5a3a\" stroke-width=\"2\" stroke-dasharray=\"3 3\"/></svg>", "splitter": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 16h9\" stroke=\"#ffb347\" stroke-width=\"3\"/><rect x=\"10\" y=\"10\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#6b4a1f\" stroke=\"#ffb347\" stroke-width=\"1.5\"/><path d=\"M16 12h5l4-4M16 20h5l4 4\" stroke=\"#ffd166\" stroke-width=\"3\"/><path d=\"M22 6l4 2-2 4M22 26l4-2-2-4\" stroke=\"#ffd166\" stroke-width=\"2.5\"/></svg>", "inserter": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"22\" width=\"12\" height=\"6\" rx=\"2\" fill=\"#4a5258\" stroke=\"#1b2229\" stroke-width=\"1.5\"/><path d=\"M10 22V14l9-7\" stroke=\"#cfd5da\" stroke-width=\"3.5\"/><circle cx=\"10\" cy=\"14\" r=\"2.5\" fill=\"#ffb347\" stroke=\"#1b2229\" stroke-width=\"1\"/><path d=\"M19 7l5 2M19 7l2 5\" stroke=\"#e8c24a\" stroke-width=\"3\"/></svg>", "electricInserter": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"22\" width=\"12\" height=\"6\" rx=\"2\" fill=\"#264a63\" stroke=\"#0d2233\" stroke-width=\"1.5\"/><path d=\"M10 22V14l9-7\" stroke=\"#a8e6ff\" stroke-width=\"3.5\"/><circle cx=\"10\" cy=\"14\" r=\"2.5\" fill=\"#7fd4ff\" stroke=\"#0d2233\" stroke-width=\"1\"/><path d=\"M19 7l5 2M19 7l2 5\" stroke=\"#7fd4ff\" stroke-width=\"3\"/><path d=\"M26 18l-4 6h3l-2 5 6-7h-3z\" fill=\"#ffd166\" stroke=\"#7a5a08\" stroke-width=\"1\"/></svg>", "pump": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"19\" width=\"24\" height=\"9\" rx=\"3\" fill=\"#3d86b3\" stroke=\"#0e2a3d\" stroke-width=\"1.5\"/><path d=\"M16 3c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z\" fill=\"#7fd4ff\" stroke=\"#0e5f8a\" stroke-width=\"1.8\"/><path d=\"M12.5 15a3.5 3.5 0 0 0 3 3.5\" stroke=\"#fff\" stroke-width=\"1.5\" opacity=\".8\"/></svg>", "pipe": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9h12a4 4 0 0 1 4 4v14\" stroke=\"#1b3a50\" stroke-width=\"10\"/><path d=\"M4 9h12a4 4 0 0 1 4 4v14\" stroke=\"#4aa3d8\" stroke-width=\"6\"/><path d=\"M4 7.5h12\" stroke=\"#bfe8ff\" stroke-width=\"1.2\" opacity=\".7\"/><rect x=\"2\" y=\"5\" width=\"4\" height=\"8\" rx=\"1.5\" fill=\"#79858e\"/><rect x=\"16\" y=\"25\" width=\"8\" height=\"4\" rx=\"1.5\" fill=\"#79858e\"/></svg>", "undergroundPipe": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10h9\" stroke=\"#1d3a50\" stroke-width=\"8\"/><path d=\"M3 10h9\" stroke=\"#9a6be0\" stroke-width=\"4.5\"/><path d=\"M13 10h6\" stroke=\"#9a6be0\" stroke-width=\"2\" stroke-dasharray=\"2 3\"/><path d=\"M20 22h9\" stroke=\"#1d3a50\" stroke-width=\"8\"/><path d=\"M20 22h9\" stroke=\"#9a6be0\" stroke-width=\"4.5\"/><path d=\"M13 22h6\" stroke=\"#9a6be0\" stroke-width=\"2\" stroke-dasharray=\"2 3\"/><path d=\"M3 27h26\" stroke=\"#6b5a3a\" stroke-width=\"2\" stroke-dasharray=\"3 3\"/></svg>", "boiler": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"14\" width=\"26\" height=\"12\" rx=\"6\" fill=\"#7b8590\" stroke=\"#161b20\" stroke-width=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"9\" height=\"12\" rx=\"4.5\" fill=\"#5f2d18\" stroke=\"#1d0d06\" stroke-width=\"1.5\"/><path d=\"M15 17v6M19 17v6M23 17v6\" stroke=\"#0004\" stroke-width=\"1.5\"/><path d=\"M7.5 3c3 3 4 5 4 7.5a4 4 0 0 1-8 0c0-1.6.8-2.4 1.5-3.5.3 1 .8 1.5 1.5 1.5C6.5 6.5 6.8 5 7.5 3z\" fill=\"#ff8a1f\" stroke=\"#a33a00\" stroke-width=\"1.2\"/><path d=\"M7.5 8.5c1.2 1 1.8 1.8 1.8 2.8a1.8 1.8 0 0 1-3.6 0c0-.8.6-1.5 1.8-2.8z\" fill=\"#ffe27a\"/></svg>", "turbine": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"16\" cy=\"16\" r=\"13\" fill=\"#10181e\" stroke=\"#9bbccc\" stroke-width=\"2\"/><g fill=\"#d6e4ec\" stroke=\"#6f8e9e\" stroke-width=\"1\"><path d=\"M16 16C15 9 17 5 21 5c1 4-1 8-5 11z\"/><path d=\"M16 16c7-1 11 1 11 5-4 1-8-1-11-5z\"/><path d=\"M16 16c1 7-1 11-5 11-1-4 1-8 5-11z\"/><path d=\"M16 16C9 17 5 15 5 11c4-1 8 1 11 5z\"/></g><circle cx=\"16\" cy=\"16\" r=\"3\" fill=\"#e7c14b\" stroke=\"#6a5316\" stroke-width=\"1.2\"/></svg>", "furnace": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 28V12a11 11 0 0 1 22 0v16z\" fill=\"#a2927b\" stroke=\"#3b3228\" stroke-width=\"1.8\"/><path d=\"M5 17h22M5 23h22M13 12v5M20 12v5M9 17v6M16 17v6M23 17v6\" stroke=\"#3b3228\" stroke-width=\"1\" opacity=\".5\"/><rect x=\"10\" y=\"17\" width=\"12\" height=\"11\" rx=\"5\" fill=\"#1b110a\" stroke=\"#2c2118\" stroke-width=\"1.5\"/><path d=\"M16 27c-3 0-4-2-3-4 .5 1 1 1.2 1.5 1 0-1.5.5-3 1.5-4 1 1.5 2 2.5 2 4.5 0 1.5-.8 2.5-2 2.5z\" fill=\"#ff8a1f\"/><path d=\"M16 27c-1.2 0-1.8-1-1.2-2 .4.4.8.4 1.2 0 .6.6 1.2 1 1.2 1.2 0 .6-.5.8-1.2.8z\" fill=\"#ffe27a\"/><rect x=\"21\" y=\"2\" width=\"5\" height=\"6\" rx=\"1\" fill=\"#4a3f36\" stroke=\"#241d18\" stroke-width=\"1\"/></svg>", "electricFurnace": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"6\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#7d8a96\" stroke=\"#12181d\" stroke-width=\"1.8\"/><rect x=\"8\" y=\"10\" width=\"16\" height=\"13\" rx=\"3\" fill=\"#120a06\" stroke=\"#a3adb6\" stroke-width=\"1.2\"/><path d=\"M10 14l2-2 2 2 2-2 2 2 2-2M10 19l2-2 2 2 2-2 2 2 2-2\" stroke=\"#ff7a20\" stroke-width=\"1.6\"/><path d=\"M17 3l-4 6h3l-1.5 5 5-7h-3z\" transform=\"translate(0 -1)\" fill=\"#ffd166\" stroke=\"#7a5a08\" stroke-width=\"1\"/><circle cx=\"23\" cy=\"25\" r=\"1.6\" fill=\"#52e07a\"/><circle cx=\"9\" cy=\"25\" r=\"1\" fill=\"#b5c0ca\"/></svg>", "assembler": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"26\" height=\"22\" rx=\"5\" fill=\"#4c6a7e\" stroke=\"#15212b\" stroke-width=\"1.8\"/><circle cx=\"13\" cy=\"15\" r=\"6\" fill=\"#a7c0cf\" stroke=\"#26323b\" stroke-width=\"1.5\" stroke-dasharray=\"3 1.7\"/><circle cx=\"13\" cy=\"15\" r=\"3.8\" fill=\"#a7c0cf\" stroke=\"#26323b\" stroke-width=\"1.2\"/><circle cx=\"13\" cy=\"15\" r=\"1.6\" fill=\"#1c2832\"/><circle cx=\"22\" cy=\"20\" r=\"4\" fill=\"#c6d8e3\" stroke=\"#26323b\" stroke-width=\"1.3\" stroke-dasharray=\"2.4 1.5\"/><circle cx=\"22\" cy=\"20\" r=\"2.2\" fill=\"#c6d8e3\" stroke=\"#26323b\" stroke-width=\"1\"/><circle cx=\"22\" cy=\"20\" r=\"1\" fill=\"#1c2832\"/><circle cx=\"25.5\" cy=\"9\" r=\"1.6\" fill=\"#52e07a\"/></svg>", "storage": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 11l12-6 12 6v15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" fill=\"#b88442\" stroke=\"#3e2810\" stroke-width=\"1.8\"/><path d=\"M4 11l12 6 12-6\" stroke=\"#3e2810\" stroke-width=\"1.6\"/><path d=\"M16 17v11\" stroke=\"#3e2810\" stroke-width=\"1.6\"/><path d=\"M8 21h5\" stroke=\"#5a3a15\" stroke-width=\"1.6\"/><path d=\"M5.5 12.5l10.5 5v3\" stroke=\"#f0c98a\" stroke-width=\"1\" opacity=\".6\"/></svg>", "lab": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4h8M13.5 4v8L6 25a2.5 2.5 0 0 0 2.2 3.5h15.6A2.5 2.5 0 0 0 26 25l-7.5-13V4\" fill=\"#17242e\" stroke=\"#bfe9d0\" stroke-width=\"2\"/><path d=\"M8.2 21.5h15.6l2.2 3.5a2.5 2.5 0 0 1-2.2 3.5H8.2A2.5 2.5 0 0 1 6 25z\" fill=\"#7ee787\" stroke=\"none\"/><circle cx=\"14\" cy=\"23.5\" r=\"1.6\" fill=\"#d7ffdc\"/><circle cx=\"19.5\" cy=\"25.5\" r=\"1.1\" fill=\"#d7ffdc\"/><circle cx=\"17\" cy=\"9\" r=\"1.2\" fill=\"#7ee787\"/><circle cx=\"19\" cy=\"6\" r=\"1\" fill=\"#7ee787\" opacity=\".7\"/></svg>"};
+let lv={},techProg={},currentTech=null;
+const lvl=k=>lv[k]||0;
+const techs={
+  beltSpeed:{name:'Скорость конвейеров',icon:'belt',col:0,row:0,inf:true,need:[],cost:l=>10+5*l,
+    effect:l=>'скорость конвейеров ×'+(1+0.1*l).toFixed(1),desc:'Предметы движутся по конвейерам быстрее. Бесконечное улучшение.'},
+  minerProd:{name:'Продуктивность добычи',icon:'miner',col:0,row:1,inf:true,need:[],cost:l=>15+10*l,
+    effect:l=>'+'+(l*10)+'% дополнительной руды от буров',desc:'Буры иногда выдают лишний ресурс бесплатно. Бесконечное улучшение.'},
+  logistics:{name:'Логистика',icon:'splitter',col:0,row:2,need:[],cost:l=>15,
+    effect:l=>'открывает разделитель и подземный конвейер',desc:'Умные развязки для конвейеров.'},
+  electricInserter:{name:'Электрические манипуляторы',icon:'electricInserter',col:0,row:3,need:[],cost:l=>20,
+    effect:l=>'открывает электрический манипулятор (2 предм./с)',desc:'Быстрые манипуляторы на электричестве.'},
+  undergroundPipe:{name:'Подземные трубы',icon:'undergroundPipe',col:1,row:2,need:['logistics'],cost:l=>15,
+    effect:l=>'открывает подземную трубу',desc:'Трубы можно прокладывать под зданиями.'},
+  electricFurnace:{name:'Электропечь',icon:'electricFurnace',col:1,row:3,need:['electricInserter'],cost:l=>30,
+    effect:l=>'открывает электрическую печь 3×3 (1 пластина/с, без угля)',desc:'Плавка без топлива.'},
+  assemblerSpeed:{name:'Скорость сборки',icon:'assembler',col:1,row:4,inf:true,need:['electricInserter'],cost:l=>25+10*l,
+    effect:l=>'сборщики быстрее ×'+(1+0.1*l).toFixed(1),desc:'Сборщики работают быстрее. Бесконечное улучшение.'},
+  furnaceSpeed:{name:'Скорость плавки',icon:'furnace',col:2,row:4,inf:true,need:['electricFurnace'],cost:l=>20+10*l,
+    effect:l=>'печи быстрее ×'+(1+0.1*l).toFixed(1),desc:'Все печи плавят быстрее. Бесконечное улучшение.'},
+  electricMiner:{name:'Электрический бур',icon:'electricMiner',col:2,row:2,need:['electricFurnace','minerProd'],cost:l=>40,
+    effect:l=>'открывает электрический бур: 2 ресурса/с, расход 3 энергии/с',desc:'Мощный бур с питанием от сети.'},
+  logisticScience:{name:'Логистическая наука',icon:'greenFlask',col:2,row:3,need:['electricFurnace'],cost:l=>40,
+    effect:l=>'открывает зелёную науку: детали конвейера, детали манипулятора и сам пакет в сборщике',desc:'Новый тип исследовательских пакетов.'},
+  inserterSpeed:{name:'Скорость манипуляторов',icon:'electricInserter',col:3,row:3,inf:true,green:true,need:['logisticScience'],cost:l=>20+10*l,
+    effect:l=>'манипуляторы быстрее ×'+(1+0.1*l).toFixed(1),desc:'Все манипуляторы работают быстрее. Бесконечное улучшение.'},
+  poleRange:{name:'Дальние провода',icon:'pole',col:3,row:4,green:true,need:['logisticScience'],cost:l=>30,
+    effect:l=>'провод до 16 клеток, зона столба 7×7',desc:'Столбы покрывают больше площади.'},
+  efficientPower:{name:'Энергоэффективность',icon:'turbine',col:4,row:3,green:true,need:['inserterSpeed'],cost:l=>40,
+    effect:l=>'все потребители тратят на 25% меньше энергии',desc:'Меньше потерь в сети.'},
+  labSpeed:{name:'Скорость исследований',icon:'lab',col:4,row:4,inf:true,green:true,need:['poleRange'],cost:l=>30+15*l,
+    effect:l=>'лаборатории быстрее ×'+(1+0.1*l).toFixed(1),desc:'Исследовательские центры работают быстрее. Бесконечное улучшение.'},
+  powerBoost:{name:'Ёмкость энергосети',icon:'turbine',col:3,row:2,need:['electricMiner'],cost:l=>50,
+    effect:l=>'максимум энергии 2000',desc:'Больше аккумуляторов в сети.'}
+};
+const recipeLocked={beltPart:'logisticScience',inserterPart:'logisticScience',greenScience:'logisticScience'};
+const toolTech={electricInserter:'electricInserter',electricFurnace:'electricFurnace',electricMiner:'electricMiner',splitter:'logistics',undergroundBelt:'logistics',undergroundPipe:'undergroundPipe'};
+const toolUnlocked=t=>!toolTech[t]||lvl(toolTech[t])>=1;
+const techCost=k=>techs[k].cost(lvl(k));
+const techAvailable=k=>techs[k].need.every(n=>lvl(n)>=1)&&(techs[k].inf||lvl(k)<1);
+function updateLocks(){
+  document.querySelectorAll('.sbtn').forEach(b=>{
+    const t=b.dataset.tool,locked=!toolUnlocked(t),tip=b.querySelector('.tip');
+    b.classList.toggle('locked',locked);
+    if(!tip.dataset.n)tip.dataset.n=tip.textContent;
+    tip.textContent=tip.dataset.n+(locked?' 🔒 нужно исследование':'');
+  });
+}
+function applyTechs(){
+  beltMult=1+0.1*lvl('beltSpeed');
+  minerBonus=0.1*lvl('minerProd');
+  ASM_MULT=1+0.1*lvl('assemblerSpeed');
+  FURN_MULT=1+0.1*lvl('furnaceSpeed');
+  POWER_CAP=lvl('powerBoost')>=1?2000:1000;
+  inserterMult=1+0.1*lvl('inserterSpeed');
+  powerUse=lvl('efficientPower')>=1?0.75:1;
+  WIRE_RANGE=lvl('poleRange')>=1?16:12;COVER_R=lvl('poleRange')>=1?3:2;
+  powerDirty=true;
+  updateLocks();
+}
+function completeTech(k){
+  lv[k]=lvl(k)+1;techProg[k]=0;
+  if(!techs[k].inf&&currentTech===k)currentTech=null;
+  applyTechs();checkWin();refreshResearch();
+}
+function addResearch(n){
+  if(!currentTech)return;
+  techProg[currentTech]=(techProg[currentTech]||0)+n;
+  if(techProg[currentTech]>=techCost(currentTech))completeTech(currentTech);
+}
+const isFurnaceType=b=>b.type==='furnace'||b.type==='efurnace';
+const hasRecipeUI=b=>b.type==='furnace'||b.type==='efurnace'||b.type==='assembler';
+function recipeOf(b){if(!b.recipe)return null;return b.type==='assembler'?assemblerRecipes[b.recipe]:furnaceRecipes[b.recipe];}
+function craftTime(b,r){
+  if(b.type==='efurnace')return r.time/EFURNACE_SPEED/FURN_MULT;
+  if(b.type==='furnace')return r.time/FURN_MULT;
+  if(b.type==='assembler')return r.time/ASM_MULT;
+  return r.time;
+}
+const fmt=n=>String(+n.toFixed(2));
+function recipeRate(b,r){const out=Object.values(r.output)[0];return out/(craftTime(b,r)/TPS);}
+
+function resizeCanvas(){
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  document.getElementById('sidebar').style.top=(document.getElementById('topbar').offsetHeight+16)+'px';
+}
+window.addEventListener('resize',resizeCanvas);
+document.addEventListener('fullscreenchange',()=>setTimeout(resizeCanvas,100));
+function isFs(){return document.fullscreenElement||document.webkitFullscreenElement;}
+function enterFullscreen(){
+  const el=document.documentElement;
+  try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el);if(p&&p.catch)p.catch(()=>{});}}catch(e){}
+}
+function toggleFullscreen(){
+  if(!isFs())enterFullscreen();
+  else{try{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}catch(e){}}
+}
+document.getElementById('fsBtn').onclick=toggleFullscreen;
+document.getElementById('playFs').onclick=()=>{enterFullscreen();document.getElementById('startScreen').style.display='none';setTimeout(resizeCanvas,150);};
+document.getElementById('playWin').onclick=()=>{document.getElementById('startScreen').style.display='none';};
+document.getElementById('helpBtn').onclick=()=>{const h=document.getElementById('helpBox');h.style.display=h.style.display==='block'?'none':'block';};
+
+function randRange(a,b){return Math.floor(a+Math.random()*(b-a+1));}
+function generateMap(){
+  grid=[];underground=[];
+  for(let y=0;y<H;y++){let row=[];for(let x=0;x<W;x++)row.push({type:'ground'});grid.push(row);}
+  const centers=[];
+  function tooClose(cx,cy,r){return centers.some(c=>{const dx=cx-c.x,dy=cy-c.y;return Math.sqrt(dx*dx+dy*dy)<c.r+r+22;});}
+  function findSpot(r){for(let t=0;t<800;t++){const cx=randRange(r+4,W-r-5),cy=randRange(r+4,H-r-5);if(!tooClose(cx,cy,r))return{x:cx,y:cy};}return{x:randRange(r+4,W-r-5),y:randRange(r+4,H-r-5)};}
+  function deposit(type,cx,cy,r,density){
+    for(let y=Math.max(1,cy-r);y<=Math.min(H-2,cy+r);y++)for(let x=Math.max(1,cx-r);x<=Math.min(W-2,cx+r);x++){
+      const dx=(x-cx)/r,dy=(y-cy)/(r*0.8),dist=Math.sqrt(dx*dx+dy*dy);
+      let chance=0;if(dist<0.6)chance=1;else if(dist<0.85)chance=.95;else if(dist<1.05)chance=.65;else if(dist<1.2)chance=.25;
+      if(Math.random()<chance*density)grid[y][x]={type};
+    }
+    centers.push({x:cx,y:cy,r});
+  }
+  function place(type,count,minR,maxR,minD,maxD){for(let n=0;n<count;n++){const r=randRange(minR,maxR),s=findSpot(r);deposit(type,s.x,s.y,r,randRange(minD,maxD)/100);}}
+  place('ironOre',3,7,11,85,100);
+  place('copperOre',3,7,11,85,100);
+  place('coal',3,7,11,85,100);
+  place('water',4,5,9,100,100);
+  function forestAt(cx,cy,r){
+    for(let y=Math.max(1,cy-r);y<=Math.min(H-2,cy+r);y++)for(let x=Math.max(1,cx-r);x<=Math.min(W-2,cx+r);x++){
+      if(grid[y][x].type!=='ground')continue;
+      const dx=(x-cx)/r,dy=(y-cy)/(r*0.8),dist=Math.sqrt(dx*dx+dy*dy);
+      const chance=dist<0.7?0.92:(dist<1?0.6:(dist<1.2?0.2:0));
+      if(Math.random()<chance)grid[y][x]={type:'tree'};
+    }
+  }
+  for(let n=0;n<6;n++){const r=randRange(5,10);forestAt(randRange(r+3,W-r-4),randRange(r+3,H-r-4),r);}
+  for(let n=0;n<160;n++){const x=randRange(1,W-2),y=randRange(1,H-2);if(grid[y][x].type==='ground'&&Math.random()<.7)grid[y][x]={type:'tree'};}
+}
+function startGame(){
+  pipeDirty=true;powerDirty=true;buildings=[];items=[];parts=[];occ.clear();won=false;tick=0;rot=0;tool='miner';selected=null;hist=[];
+  for(const k in res)res[k]=0;
+  res.wood=10;
+  lv={};techProg={};currentTech=null;applyTechs();
+  generateMap();updateHUD();setTool('miner');centerCamera();updateRotInfo();
+  document.getElementById('goal').textContent='Цель: изучить все новые технологии';
+}
+document.getElementById('startBtn').onclick=()=>{if(confirm('Начать новую карту? Текущий прогресс будет заменён. Для резервной копии сначала нажми «Экспорт».')){startGame();saveLocal();}};
+document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(2.5,zoom*1.2);};
+document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(0.25,zoom/1.2);};
+document.getElementById('centerCam').onclick=centerCamera;
+document.getElementById('rotBtn').onclick=()=>rotate();
+function centerCamera(){camX=(W*S-canvas.width/zoom)/2;camY=(H*S-canvas.height/zoom)/2;}
+function rotate(){rot=(rot+1)%4;updateRotInfo();}
+function updateRotInfo(){document.getElementById('rotInfo').textContent='Поворот: '+arrows[rot];}
+
+const buildingAt=(x,y)=>(x<0||y<0||x>=W||y>=H)?undefined:occ.get(y*W+x);
+const isBeltLike=b=>!!b&&(b.type==='belt'||b.type==='ubelt');
+const beltAt=(x,y)=>{const b=buildingAt(x,y);return isBeltLike(b)?b:null;};
+const undergroundAt=(x,y)=>underground.find(p=>p.x===x&&p.y===y);
+function addBuilding(b){
+  b.w=b.w||1;b.h=b.h||1;
+  buildings.push(b);powerDirty=true;pipeDirty=true;
+  for(let dy=0;dy<b.h;dy++)for(let dx=0;dx<b.w;dx++)occ.set((b.y+dy)*W+(b.x+dx),b);
+}
+function removeBuilding(b){
+  let list=[b];
+  if(b.type==='splitter'&&b.parts)list=b.parts;
+  if(b.type==='ubelt'&&b.partner)list=[b,b.partner];
+  list.forEach(p=>{
+    const idx=buildings.indexOf(p);if(idx>=0)buildings.splice(idx,1);
+    powerDirty=true;pipeDirty=true;if(p.type==='pole')res.wood+=1;
+    for(let dy=0;dy<p.h;dy++)for(let dx=0;dx<p.w;dx++){occ.delete((p.y+dy)*W+(p.x+dx));items=items.filter(i=>!(i.x===p.x+dx&&i.y===p.y+dy));}
+  });
+}
+function removeAt(x,y){
+  if(x<0||y<0||x>=W||y>=H)return;
+  const b=buildingAt(x,y);
+  if(b){removeBuilding(b);return;}
+  const u=undergroundAt(x,y);
+  if(u){underground=underground.filter(p=>p!==u);pipeDirty=true;}
+  else chopTree(x,y);
+}
+function perimeter(b){
+  const c=[];
+  for(let i=0;i<b.w;i++){c.push([b.x+i,b.y-1],[b.x+i,b.y+b.h]);}
+  for(let j=0;j<b.h;j++){c.push([b.x-1,b.y+j],[b.x+b.w,b.y+j]);}
+  return c;
+}
+function pipesAround(b){
+  const out=[];
+  perimeter(b).forEach(([x,y])=>{
+    const p=buildingAt(x,y);if(p&&p.type==='pipe')out.push(p);
+    const u=undergroundAt(x,y);if(u)out.push(u);
+  });
+  return out;
+}
+function sizeOf(t,r){
+  if(t==='miner'||t==='assembler'||t==='turbine'||t==='electricFurnace'||t==='efurnace'||t==='lab'||t==='electricMiner')return{w:3,h:3};
+  if(t==='furnace')return{w:2,h:2};
+  if(t==='boiler')return(r%2===0)?{w:3,h:2}:{w:2,h:3};
+  return{w:1,h:1};
+}
+function topLeft(t,x,y){
+  const s=sizeOf(t,rot);
+  return{x:x-Math.floor((s.w-1)/2),y:y-Math.floor((s.h-1)/2),w:s.w,h:s.h};
+}
+function splitterSecondCell(x,y,dir){const p=dirs[(dir+1)%4];return{x:x+p[0],y:y+p[1]};}
+function findUPartner(x,y,dir){
+  const d=dirs[dir];
+  for(let k=1;k<=UB_RANGE;k++){
+    const b=buildingAt(x-d[0]*k,y-d[1]*k);
+    if(b&&b.type==='ubelt'){
+      if(b.dir===dir&&b.role==='in'&&!b.partner)return b;
+      return null;
+    }
+  }
+  return null;
+}
+function footprintInfo(t,x,y){
+  const tl=topLeft(t,x,y);
+  let ore={ironOre:0,copperOre:0,coal:0},water=0,blocked=false,out=false;
+  for(let dy=0;dy<tl.h;dy++)for(let dx=0;dx<tl.w;dx++){
+    const cx=tl.x+dx,cy=tl.y+dy;
+    if(cx<0||cy<0||cx>=W||cy>=H){out=true;continue;}
+    if(buildingAt(cx,cy))blocked=true;
+    const g=grid[cy][cx].type;
+    if(g==='water')water++;
+    if(g==='tree')blocked=true;
+    if(oreTypes.includes(g))ore[g]++;
+  }
+  return{tl,ore,water,blocked,out};
+}
+function canPlace(t,x,y){
+  if(x<0||y<0||x>=W||y>=H)return false;
+  if(!toolUnlocked(t))return false;
+  if(t==='axe')return grid[y][x].type==='tree';
+  if(t==='pole'&&res.wood<1)return false;
+  if(t==='splitter'){
+    const c=splitterSecondCell(x,y,rot);
+    if(buildingAt(x,y)||c.x<0||c.y<0||c.x>=W||c.y>=H||buildingAt(c.x,c.y))return false;
+    return grid[y][x].type!=='water'&&grid[c.y][c.x].type!=='water'&&grid[y][x].type!=='tree'&&grid[c.y][c.x].type!=='tree';
+  }
+  if(t==='undergroundPipe')return !undergroundAt(x,y)&&grid[y][x].type!=='tree';
+  const f=footprintInfo(t,x,y);
+  if(f.out||f.blocked)return false;
+  if(t==='pump')return grid[y][x].type==='water';
+  if(f.water>0)return false;
+  if(t==='miner'||t==='electricMiner'){const total=f.ore.ironOre+f.ore.copperOre+f.ore.coal;return total>=3;}
+  return true;
+}
+
+document.querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+function fmtRate(r){
+  if(Math.abs(r)<0.05)return '';
+  return (r>0?'+':'')+r.toFixed(1)+'/с';
+}
+function updateHUD(){
+  for(const k in res){
+    const el=document.getElementById(k);
+    if(el)el.textContent=Math.floor(res[k]);
+  }
+}
+function updateRates(){
+  hist.push({...res});
+  if(hist.length>11)hist.shift();
+  if(hist.length<2)return;
+  const span=hist.length-1;
+  for(const k in res){
+    const el=document.getElementById(k+'R');if(!el)continue;
+    const r=(res[k]-hist[0][k])/span;
+    el.textContent=fmtRate(r);el.className=r<0?'neg':'';
+  }
+}
+function setTool(t){if(!toolUnlocked(t))return;tool=t;document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));}
+setTool('miner');
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();keys[k]=true;
+  if((k==='r'||k==='к')&&!e.repeat)rotate();
+  if((k==='f'||k==='а')&&!e.repeat)toggleFullscreen();
+});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+function screenToCell(clientX,clientY){
+  const r=canvas.getBoundingClientRect();
+  const sx=(clientX-r.left)*(canvas.width/r.width);
+  const sy=(clientY-r.top)*(canvas.height/r.height);
+  return {x:Math.floor((sx/zoom+camX)/S),y:Math.floor((sy/zoom+camY)/S)};
+}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousedown',e=>{
+  if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
+  if(e.button!==0)return;
+  dragging=true;dragMoved=false;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('dragging');
+});
+window.addEventListener('mousemove',e=>{
+  if(e.target===canvas||dragging){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
+  else{mouseX=-1;mouseY=-1;}
+  if(dragging){const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)>3||Math.abs(dy)>3)dragMoved=true;camX-=dx/zoom;camY-=dy/zoom;lastX=e.clientX;lastY=e.clientY;}
+});
+canvas.addEventListener('mouseleave',()=>{if(!dragging){mouseX=-1;mouseY=-1;}});
+window.addEventListener('mouseup',e=>{if(!dragging||e.button!==0)return;dragging=false;canvas.classList.remove('dragging');if(!dragMoved)handleTap(e);});
+canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
+canvas.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){
+    dragging=true;dragMoved=false;longPressed=false;
+    lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+    const t0=e.touches[0];
+    clearTimeout(longPressTimer);
+    longPressTimer=setTimeout(()=>{
+      if(dragging&&!dragMoved){const c=screenToCell(t0.clientX,t0.clientY);removeAt(c.x,c.y);longPressed=true;}
+    },550);
+  }else if(e.touches.length===2){
+    clearTimeout(longPressTimer);
+    dragging=false;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  }
+},{passive:true});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
+    if(Math.abs(dx)>4||Math.abs(dy)>4){dragMoved=true;clearTimeout(longPressTimer);}
+    camX-=dx/zoom;camY-=dy/zoom;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+  }else if(e.touches.length===2){
+    const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(pinchDist>0){const factor=dist/pinchDist;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));}
+    pinchDist=dist;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  clearTimeout(longPressTimer);
+  if(dragging&&!dragMoved&&!longPressed&&e.changedTouches.length){const t=e.changedTouches[0];const c=screenToCell(t.clientX,t.clientY);mouseX=c.x;mouseY=c.y;handleTap(t);}
+  dragging=false;pinchDist=0;
+});
+
+function handleTap(e){
+  const cell=screenToCell(e.clientX,e.clientY),x=cell.x,y=cell.y;
+  if(x<0||y<0||x>=W||y>=H)return;
+  if(tool==='axe'){chopTree(x,y);return;}
+  const ex=buildingAt(x,y);
+  if(ex&&ex.type==='lab'){openResearch();return;}
+  if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
+  if(!canPlace(tool,x,y))return;
+  const tl=topLeft(tool,x,y);
+  if(tool==='undergroundPipe'){underground.push({x,y,fluid:null,amount:0});pipeDirty=true;return;}
+  if(tool==='miner'||tool==='electricMiner'){
+    const f=footprintInfo(tool,x,y);
+    let best='ironOre';for(const k of oreTypes)if(f.ore[k]>f.ore[best])best=k;
+    addBuilding({type:'miner',x:tl.x,y:tl.y,w:3,h:3,resource:best,timer:0,buffer:null,bufCount:0,electric:tool==='electricMiner',extra:0});
+  }
+  if(tool==='belt')addBuilding({type:'belt',x,y,dir:rot});
+  if(tool==='undergroundBelt'){
+    const p=findUPartner(x,y,rot);
+    const nb={type:'ubelt',x,y,dir:rot,role:p?'out':'in',partner:p||null};
+    if(p)p.partner=nb;
+    addBuilding(nb);
+  }
+  if(tool==='splitter'){
+    const c2=splitterSecondCell(x,y,rot);
+    const a={type:'splitter',x,y,dir:rot,buffer:null,side:0,parts:[]};
+    const b={type:'splitter',x:c2.x,y:c2.y,dir:rot,buffer:null,side:0,parts:[]};
+    a.parts=[a,b];b.parts=a.parts;
+    addBuilding(a);addBuilding(b);
+  }
+  if(tool==='inserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false});
+  if(tool==='electricInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:true});
+  if(tool==='pump')addBuilding({type:'pump',x,y,timer:0});
+  if(tool==='pipe')addBuilding({type:'pipe',x,y,fluid:null,amount:0});
+  if(tool==='boiler')addBuilding({type:'boiler',x:tl.x,y:tl.y,w:tl.w,h:tl.h,coal:0,fuel:0,timer:0,burn:0});
+  if(tool==='turbine')addBuilding({type:'turbine',x:tl.x,y:tl.y,w:3,h:3,timer:0,run:-999});
+  if(tool==='furnace')addBuilding({type:'furnace',x:tl.x,y:tl.y,w:2,h:2,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0,coal:0,fuel:0});
+  if(tool==='electricFurnace')addBuilding({type:'efurnace',x:tl.x,y:tl.y,w:3,h:3,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0});
+  if(tool==='assembler')addBuilding({type:'assembler',x:tl.x,y:tl.y,w:3,h:3,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0});
+  if(tool==='storage')addBuilding({type:'storage',x,y,stored:{}});
+  if(tool==='pole'){addBuilding({type:'pole',x,y,w:1,h:1});res.wood-=1;updateHUD();}
+  if(tool==='lab')addBuilding({type:'lab',x:tl.x,y:tl.y,w:3,h:3,timer:0,packs:0,working:false});
+}
+const buildingNames={miner:'Бур',belt:'Конвейер',ubelt:'Подземный конвейер',splitter:'Разделитель',inserter:'Манипулятор',pump:'Насос',pipe:'Труба',boiler:'Котёл',turbine:'Турбина',furnace:'Печь',efurnace:'Электрическая печь',assembler:'Сборщик',storage:'Склад',lab:'Исследовательский центр',pole:'Деревянный столб'};
+const stats={
+  miner:'Добывает ресурс под собой и выдаёт на соседний конвейер.',
+  belt:'Перевозит предметы, две полосы.',
+  ubelt:'Вход и выход на одной линии, между ними до 4 клеток.',
+  splitter:'Делит поток поровну на два выхода вперёд.',
+  inserter:'Переносит предметы между зданиями и конвейерами.',
+  pump:'Качает воду в подключённую трубу.',
+  pipe:'Соединяется с соседними трубами в одну сеть.',
+  boiler:'Вода + уголь → пар.',
+  turbine:'Пар → электричество.',
+  furnace:'Плавит руду. Нужны руда и уголь (топливо).',
+  efurnace:'Плавит руду вдвое быстрее. Работает от электричества, уголь не нужен.',
+  assembler:'Собирает изделия по выбранному рецепту.',
+  storage:'Хранит предметы.',
+  lab:'Тратит красную науку на выбранную технологию. Нужна энергия.',
+  pole:'Раздаёт энергию зданиям в зоне 5×5. Провод до 12 клеток к другим столбам. Стоит 1 дерево.'
+};
+function laneFree(belt,lane){return !items.some(i=>i.x===belt.x&&i.y===belt.y&&i.lane===lane);}
+function putOnBelt(belt,item,lane){if(!laneFree(belt,lane))return false;items.push({x:belt.x,y:belt.y,item,lane,progress:0});return true;}
+function takeFromBelt(belt){const idx=items.findIndex(i=>i.x===belt.x&&i.y===belt.y&&i.progress>0.75);if(idx<0)return null;return items.splice(idx,1)[0].item;}
+function machineOutput(b){
+  if(b.type==='miner')return b.buffer;
+  if(hasRecipeUI(b)&&b.buffer)return b.buffer;
+  return null;
+}
+function machineAccept(b,item){
+  if(b.type==='storage')return true;
+  if(b.type==='boiler')return item==='coal'&&b.coal<5;
+  if(b.type==='furnace'&&item==='coal')return b.coal<5;
+  if(b.type==='lab')return (item==='redScience'&&(b.packs||0)<5)||(item==='greenScience'&&(b.gpacks||0)<5);
+  if(!hasRecipeUI(b))return false;
+  const recipe=recipeOf(b);
+  if(!recipe)return false;
+  const need=recipe.input[item]||0;
+  return need>0&&(b.inputs[item]||0)<need*3;
+}
+function machineInsert(b,item){
+  if(b.type==='storage'){b.stored[item]=(b.stored[item]||0)+1;if(res[item]!==undefined)res[item]++;checkWin();return true;}
+  if(b.type==='boiler'){b.coal++;return true;}
+  if(b.type==='furnace'&&item==='coal'){b.coal++;return true;}
+  if(b.type==='lab'){if(item==='greenScience')b.gpacks=(b.gpacks||0)+1;else b.packs=(b.packs||0)+1;return true;}
+  const recipe=recipeOf(b);
+  if(!recipe)return false;
+  if(!(item in recipe.input))return false;
+  b.inputs[item]=(b.inputs[item]||0)+1;
+  return true;
+}
+function checkWin(){
+  const all=Object.keys(techs).filter(k=>!techs[k].inf).every(k=>lvl(k)>=1);
+  if(!won&&all){won=true;document.getElementById('goal').textContent='🎉 Победа! Все новые технологии изучены!';}
+}
+function machineTake(b){
+  const item=b.buffer;if(!item)return null;
+  if(b.bufCount>1)b.bufCount--;else{b.buffer=null;b.bufCount=0;}
+  return item;
+}
+function minerEject(miner){
+  for(const [x,y] of perimeter(miner)){
+    const b=buildingAt(x,y);
+    if(isBeltLike(b)){
+      if(b.type==='ubelt'&&b.role==='out')continue;
+      const d=dirs[b.dir];
+      if(buildingAt(b.x+d[0],b.y+d[1])===miner)continue;
+      for(const lane of [0,1])if(putOnBelt(b,miner.resource,lane))return true;
+    }
+  }
+  return false;
+}
+function pipeNetwork(start){
+  const seen=new Set([start]),queue=[start],pipes=[start];
+  while(queue.length){const p=queue.shift();for(const [dx,dy] of dirs){
+    const n=buildingAt(p.x+dx,p.y+dy);
+    const u=undergroundAt(p.x+dx,p.y+dy);
+    const next=n&&n.type==='pipe'?n:(u||null);
+    if(next&&!seen.has(next)){seen.add(next);queue.push(next);pipes.push(next);}
+  }}
+  return pipes;
+}
+function networkFluid(pipes){const p=pipes.find(p=>p.fluid);return p?p.fluid:null;}
+function networkAmount(pipes){return pipes.reduce((s,p)=>s+p.amount,0);}
+function takeFromNetwork(pipes,amount){let left=amount;for(const p of pipes){if(left<=0)break;const take=Math.min(p.amount,left);p.amount-=take;left-=take;if(p.amount<=0)p.fluid=null;}return amount-left;}
+function addToNetwork(pipes,fluid,amount){let left=amount;for(const p of pipes){if(left<=0)break;const space=10-p.amount;const add=Math.min(space,left);if(add>0){p.fluid=fluid;p.amount+=add;left-=add;}}return amount-left;}
+
+function moveItems(){
+  items.forEach(i=>i.progress+=BELT_STEP*beltMult);
+  const next=[];
+  for(const it of items){
+    if(it.progress<1){next.push(it);continue;}
+    const belt=beltAt(it.x,it.y);
+    if(!belt){it.progress=1;next.push(it);continue;}
+    if(belt.type==='ubelt'&&belt.role==='in'){
+      if(belt.partner&&putOnBelt(belt.partner,it.item,it.lane))continue;
+      it.progress=1;next.push(it);continue;
+    }
+    const d=dirs[belt.dir],nx=belt.x+d[0],ny=belt.y+d[1];
+    if(nx<0||ny<0||nx>=W||ny>=H){it.progress=1;next.push(it);continue;}
+    const target=buildingAt(nx,ny);
+    if(!target){it.progress=1;next.push(it);continue;}
+    if(isBeltLike(target)){
+      if(target.type==='ubelt'&&target.role==='out'){it.progress=1;next.push(it);continue;}
+      if(target.dir===(belt.dir+2)%4){it.progress=1;next.push(it);continue;}
+      if(putOnBelt(target,it.item,it.lane))continue;
+      it.progress=1;next.push(it);
+    }
+    else if(target.type==='splitter'){
+      if(belt.dir===target.dir&&!target.buffer){target.buffer={item:it.item,lane:it.lane};}
+      else{it.progress=1;next.push(it);}
+    }
+    else{it.progress=1;next.push(it);}
+  }
+  items=next;
+}
+function updateSplitters(){
+  buildings.filter(b=>b.type==='splitter'&&b.parts&&b.parts[0]===b).forEach(sp=>{
+    const d=dirs[sp.dir];
+    const order=sp.side===0?[0,1]:[1,0];
+    sp.parts.forEach(part=>{
+      if(!part.buffer)return;
+      for(const idx of order){
+        const outPart=sp.parts[idx];
+        const out=buildingAt(outPart.x+d[0],outPart.y+d[1]);
+        if(isBeltLike(out)&&out.dir!==(sp.dir+2)%4&&!(out.type==='ubelt'&&out.role==='out')){
+          const lane=part.buffer.lane;
+          if(putOnBelt(out,part.buffer.item,lane)||putOnBelt(out,part.buffer.item,1-lane)){
+            part.buffer=null;sp.side=1-idx;return;
+          }
+        }
+      }
+    });
+  });
+}
+function updateInserters(){
+  buildings.filter(b=>b.type==='inserter').forEach(ins=>{
+    const speed=(ins.electric?15:30)/inserterMult;
+    ins.timer++;
+    if(ins.timer<speed)return;
+    if(ins.electric&&!ins.held&&(!ins.powered||res.power<1))return;
+    const back=(ins.dir+2)%4;
+    const [sx,sy]=dirs[back],source=buildingAt(ins.x+sx,ins.y+sy);
+    const [tx,ty]=dirs[ins.dir],target=buildingAt(ins.x+tx,ins.y+ty);
+    if(!ins.held){
+      if(isBeltLike(source)){const item=takeFromBelt(source);if(item){ins.held=item;ins.timer=0;if(ins.electric)res.power-=powerUse;}}
+      else if(source&&machineOutput(source)){ins.held=machineTake(source);ins.timer=0;if(ins.electric)res.power-=powerUse;}
+    }else{
+      let done=false;
+      if(isBeltLike(target)){for(const lane of [0,1])if(putOnBelt(target,ins.held,lane)){done=true;break;}}
+      else if(target&&machineAccept(target,ins.held))done=machineInsert(target,ins.held);
+      if(done){ins.held=null;ins.timer=0;}
+    }
+  });
+}
+function rebuildPipes(){
+  const all=[...buildings.filter(b=>b.type==='pipe'),...underground];
+  const seen=new Set();pipeNets=[];
+  all.forEach(p=>{
+    if(seen.has(p))return;
+    const net=pipeNetwork(p);const id=pipeNets.length;
+    net.forEach(n=>{seen.add(n);n.nid=id;});pipeNets.push(net);
+  });
+  buildings.forEach(b=>{
+    if(b.type==='pump'||b.type==='boiler'||b.type==='turbine')b.adjNets=[...new Set(pipesAround(b).map(p=>p.nid))].filter(i=>i!==undefined);
+  });
+}
+const adjacentNets=b=>(b.adjNets||[]).map(i=>pipeNets[i]).filter(Boolean);
+function updateFluid(){
+  if(pipeDirty){rebuildPipes();pipeDirty=false;}
+  pipeNets.forEach(net=>{
+    const fluid=networkFluid(net);if(!fluid)return;
+    const total=networkAmount(net),per=Math.floor(total/net.length);let extra=total-per*net.length;
+    net.forEach(n=>{n.fluid=fluid;n.amount=per+(extra-->0?1:0);});
+  });
+  buildings.forEach(b=>{
+    if(b.type==='miner'){
+      const mt=b.electric?MINER_TIME/2:MINER_TIME;
+      let run=true;
+      if(b.electric&&b.timer<mt){const dr=MINER_POWER*powerUse/TPS;if(b.powered&&res.power>=dr)res.power-=dr;else run=false;}
+      b.noPower=!run;
+      if(run){
+        b.timer++;
+        if(b.timer>=mt){
+          if(!b.buffer){b.buffer=b.resource;b.bufCount=1;}
+          if(minerEject(b)){
+            b.buffer=null;b.bufCount=0;b.timer=0;
+            b.extra=(b.extra||0)+minerBonus;
+            if(b.extra>=1){b.extra-=1;b.timer=mt-1;}
+          }else b.timer=mt;
+        }
+      }
+    }
+    if(b.type==='pump'){
+      b.timer++;
+      if(b.timer>=PUMP_TIME){b.timer=0;
+        const nets=adjacentNets(b);
+        if(nets.length){const net=nets[0];const fluid=networkFluid(net);if(!fluid||fluid==='water')addToNetwork(net,'water',1);}
+      }
+    }
+    if(b.type==='boiler'){
+      if(b.burn>0)b.burn--;
+      b.timer++;
+      if(b.timer>=TPS){
+        b.timer=0;
+        if(b.fuel<=0&&b.coal>0){b.coal--;b.fuel=STEAM_PER_COAL;}
+        if(b.fuel>0){
+          let waterNet=null,steamNet=null;
+          for(const net of adjacentNets(b)){const f=networkFluid(net);
+            if(!waterNet&&f==='water'&&networkAmount(net)>0)waterNet=net;
+            if(!steamNet&&(!f||f==='steam'))steamNet=net;}
+          if(waterNet&&steamNet&&takeFromNetwork(waterNet,1)){
+            if(addToNetwork(steamNet,'steam',1)){b.fuel--;b.burn=TPS;}
+            else addToNetwork(waterNet,'water',1);
+          }
+        }
+      }
+    }
+    if(b.type==='turbine'){
+      let steamNet=null;
+      for(const net of adjacentNets(b)){if(networkFluid(net)==='steam'&&networkAmount(net)>0){steamNet=net;break;}}
+      if(steamNet&&res.power<POWER_CAP){b.timer++;b.run=tick;if(b.timer>=TPS){b.timer=0;if(b.connected&&takeFromNetwork(steamNet,1))res.power=Math.min(POWER_CAP,res.power+TURBINE_POWER);}}
+    }
+    if(b.type==='furnace'&&b.recipe&&!b.buffer){
+      const recipe=furnaceRecipes[b.recipe];
+      const hasOre=Object.entries(recipe.input).every(([item,need])=>(b.inputs[item]||0)>=need);
+      if(hasOre){
+        if(b.fuel<=0&&b.coal>0){b.coal--;b.fuel=SMELTS_PER_COAL;}
+        if(b.fuel>0){
+          b.timer++;
+          if(b.timer>=craftTime(b,recipe)){
+            b.timer=0;b.fuel--;
+            Object.entries(recipe.input).forEach(([item,need])=>b.inputs[item]-=need);
+            const out=Object.keys(recipe.output)[0];
+            b.buffer=out;b.bufCount=recipe.output[out];
+          }
+        }
+      }
+    }
+    if(b.type==='efurnace'&&b.recipe&&!b.buffer){
+      const recipe=furnaceRecipes[b.recipe];
+      const hasOre=Object.entries(recipe.input).every(([item,need])=>(b.inputs[item]||0)>=need);
+      const drain=EFURNACE_POWER*powerUse/TPS;
+      if(hasOre&&b.powered&&res.power>=drain){
+        res.power-=drain;
+        b.timer++;
+        if(b.timer>=craftTime(b,recipe)){
+          b.timer=0;
+          Object.entries(recipe.input).forEach(([item,need])=>b.inputs[item]-=need);
+          const out=Object.keys(recipe.output)[0];
+          b.buffer=out;b.bufCount=recipe.output[out];
+        }
+      }
+    }
+    if(b.type==='assembler'&&b.recipe&&!b.buffer){
+      const recipe=assemblerRecipes[b.recipe];
+      const hasAll=Object.entries(recipe.input).every(([item,need])=>(b.inputs[item]||0)>=need);
+      const drain=ASM_POWER*powerUse/TPS;
+      if(hasAll&&b.powered&&res.power>=drain){
+        res.power-=drain;
+        b.timer++;
+        if(b.timer>=craftTime(b,recipe)){
+          b.timer=0;
+          Object.entries(recipe.input).forEach(([item,need])=>b.inputs[item]-=need);
+          const out=Object.keys(recipe.output)[0];
+          b.buffer=out;b.bufCount=recipe.output[out];
+        }
+      }
+    }
+    if(b.type==='lab'){
+      b.working=false;
+      const tt=currentTech?techs[currentTech]:null;
+      if(tt&&b.packs>0&&(!tt.green||(b.gpacks||0)>0)){
+        const dr=LAB_POWER*powerUse/TPS;
+        if(b.powered&&res.power>=dr){
+          res.power-=dr;b.working=true;b.timer++;
+          if(b.timer>=LAB_TIME/(1+0.1*lvl('labSpeed'))){b.timer=0;b.packs--;if(tt.green)b.gpacks--;addResearch(1);}
+        }
+      }
+    }
+  });
+}
+function openRecipes(b){
+  selected=b;
+  const recipes=b.type==='assembler'?assemblerRecipes:furnaceRecipes;
+  document.getElementById('recipeTitle').textContent=b.type==='assembler'?'Рецепты сборщика':(b.type==='efurnace'?'Рецепты электрической печи':'Рецепты печи');
+  document.getElementById('recipeDesc').textContent=
+    b.type==='furnace'?'Топливо: 1 уголь = 4 плавки. Уголь подавай манипулятором.':
+    b.type==='efurnace'?'Тратит 4 энергии в секунду, пока работает. Уголь не нужен.':
+    'Сборщик тратит 2 энергии в секунду, пока работает.';
+  const list=document.getElementById('recipeList');
+  list.innerHTML='';
+  Object.entries(recipes).forEach(([key,r])=>{
+    const lockT=b.type==='assembler'&&recipeLocked[key];
+    if(lockT&&lvl(lockT)<1){
+      const lb=document.createElement('button');lb.className='recipe';lb.disabled=true;lb.style.opacity='.5';
+      lb.innerHTML=`<b>${r.name}</b><br>🔒 Нужна технология «${techs[lockT].name}»`;list.appendChild(lb);return;
+    }
+    const btn=document.createElement('button');
+    btn.className='recipe'+(b.recipe===key?' selected':'');
+    const inputs=Object.entries(r.input).map(([k,v])=>`${v} ${names[k]}`).join(' + ');
+    const outputs=Object.entries(r.output).map(([k,v])=>`${v} ${names[k]}`).join(' + ');
+    btn.innerHTML=`<b>${r.name}</b><br>${inputs} → ${outputs}<br><small>${fmt(craftTime(b,r)/TPS)} с · ${fmt(recipeRate(b,r))} шт/с на выходе</small>`;
+    btn.onclick=()=>{b.recipe=key;b.inputs={};b.timer=0;openRecipes(b);};
+    list.appendChild(btn);
+  });
+  document.getElementById('recipePanel').style.display='flex';
+}
+document.getElementById('closeRecipe').onclick=()=>{document.getElementById('recipePanel').style.display='none';selected=null;};
+
+const TILE=72,GX=56,GY=26,PADX=24,PADY=18;
+let tipKey=null;
+const techPos=t=>({x:PADX+t.col*(TILE+GX),y:PADY+t.row*(TILE+GY)});
+function techState(k){
+  if(!techs[k].inf&&lvl(k)>=1)return 'done';
+  if(currentTech===k)return 'cur';
+  return techAvailable(k)?'avail':'locked';
+}
+function buildResearch(){
+  const tree=document.getElementById('rTree');
+  const all=Object.values(techs);
+  const cols=Math.max(...all.map(t=>t.col))+1,rows=Math.max(...all.map(t=>t.row))+1;
+  const Wt=PADX*2+cols*(TILE+GX)-GX,Ht=PADY*2+rows*(TILE+GY)-GY;
+  tree.style.width=Wt+'px';tree.style.height=Ht+'px';
+  let html=`<svg width="${Wt}" height="${Ht}" style="position:absolute;left:0;top:0">`;
+  Object.entries(techs).forEach(([k,t])=>t.need.forEach(n=>{
+    const a=techPos(techs[n]),b=techPos(t);
+    const x1=a.x+TILE,y1=a.y+TILE/2,x2=b.x,y2=b.y+TILE/2,mx=x2-GX/2;
+    html+=`<path data-n="${n}" d="M${x1} ${y1}H${mx}V${y2}H${x2}" fill="none" stroke="#4a5b69" stroke-width="3"/>`;
+  }));
+  html+='</svg>';
+  Object.entries(techs).forEach(([k,t])=>{
+    const p=techPos(t);
+    html+=`<div class="tile" data-k="${k}" style="left:${p.x}px;top:${p.y}px">${ICONS[t.icon]}${t.inf?'<span class="lvl"></span>':''}<span class="bar"><i></i></span></div>`;
+  });
+  tree.innerHTML=html;
+  tree.querySelectorAll('.tile').forEach(el=>{
+    const k=el.dataset.k;
+    el.onmouseenter=()=>showTip(k);
+    el.onmouseleave=()=>hideTip();
+    el.onclick=()=>{showTip(k);if(techAvailable(k)){currentTech=k;refreshResearch();}};
+  });
+  refreshResearch();
+}
+function tipHtml(k){
+  const t=techs[k],st=techState(k),need=techCost(k),pr=techProg[k]||0;
+  const stTxt={done:'Изучено',cur:'Исследуется',avail:'Нажми, чтобы начать исследование',
+    locked:'Сначала изучи: '+t.need.filter(n=>lvl(n)<1).map(n=>techs[n].name).join(', ')}[st];
+  return `<h4>${t.name}${t.inf?' <small>(уровень '+lvl(k)+' → '+(lvl(k)+1)+')</small>':''}</h4>`+
+    (st==='done'?'':`<div class="trow">Стоимость: <b>${need}</b> × <span class="dot"></span> красная наука${t.green?' + <b>'+need+'</b> × <span class="dot g"></span> зелёная наука':''}</div><div class="trow">Прогресс: ${pr} / ${need}</div>`)+
+    `<div class="trow">Эффект: ${t.effect(t.inf?lvl(k)+1:1)}</div><div class="desc">${t.desc}</div><div class="st ${st}">${stTxt}</div>`;
+}
+function showTip(k){tipKey=k;const el=document.getElementById('rTip');el.innerHTML=tipHtml(k);el.style.display='block';}
+function hideTip(){tipKey=null;document.getElementById('rTip').style.display='none';}
+function refreshResearch(){
+  document.querySelectorAll('#rTree .tile').forEach(el=>{
+    const k=el.dataset.k,st=techState(k),need=techCost(k),pr=techProg[k]||0;
+    el.className='tile '+st;
+    const bar=el.querySelector('.bar');
+    bar.style.display=(pr>0&&st!=='done')?'block':'none';
+    bar.firstChild.style.width=Math.min(100,pr/need*100)+'%';
+    const l=el.querySelector('.lvl');if(l)l.textContent='∞ '+lvl(k);
+  });
+  document.querySelectorAll('#rTree path').forEach(p=>p.setAttribute('stroke',lvl(p.dataset.n)>=1?'#5fd16a':'#4a5b69'));
+  const cur=document.getElementById('rCur');
+  if(cur){
+    const labs=buildings.filter(b=>b.type==='lab').length;
+    cur.textContent=currentTech?`Исследуется: ${techs[currentTech].name} — ${techProg[currentTech]||0} / ${techCost(currentTech)}`:'Выбери технологию. Красную науку подавай манипулятором в исследовательский центр.';
+    if(!labs)cur.textContent+=' (Исследовательских центров нет)';
+  }
+  if(tipKey)showTip(tipKey);
+}
+function openResearch(){buildResearch();document.getElementById('researchPanel').style.display='flex';}
+document.getElementById('researchBtn').onclick=openResearch;
+document.getElementById('closeResearch').onclick=()=>{document.getElementById('researchPanel').style.display='none';hideTip();};
+
+const infoEl=document.getElementById('infoPanel');
+let lastInfoHtml='';
+function row(k,v,cls){return `<div class="row"><span>${k}</span><span class="${cls||''}">${v}</span></div>`;}
+function describe(b){
+  const rows=[];
+  let title=buildingNames[b.type]||b.type;
+  if(b.type==='miner'&&b.electric)title='Электрический бур';
+  if(b.type==='inserter')title=b.electric?'Электрический манипулятор':'Ручной манипулятор';
+  if(b.type==='miner'){
+    rows.push(row('Добывает',names[b.resource]));
+    rows.push(row('Скорость',fmt(TPS/(b.electric?MINER_TIME/2:MINER_TIME))+' / сек'));
+    if(b.electric)rows.push(row('Питание',b.noPower?'нет энергии':'3 энергии/с',b.noPower?'bad':'ok'));
+    if(minerBonus>0)rows.push(row('Продуктивность','+'+Math.round(minerBonus*100)+'%','ok'));
+    rows.push(row('Буфер',b.buffer?names[b.buffer]:'пусто'));
+  }
+  if(b.type==='belt'){rows.push(row('Пропускная способность','2 / сек на полосу, 4 / сек всего'));rows.push(row('Направление',arrows[b.dir]));}
+  if(b.type==='ubelt'){
+    rows.push(row('Роль',b.role==='in'?'Вход':'Выход'));
+    rows.push(row('Связь',b.partner?'подключён':'нет выхода',b.partner?'ok':'warn'));
+    rows.push(row('Направление',arrows[b.dir]));
+  }
+  if(b.type==='splitter'){rows.push(row('Направление',arrows[b.dir]));rows.push(row('Выходов','2 вперёд'));}
+  if(b.type==='inserter'){
+    rows.push(row('Скорость',b.electric?'2 / сек':'1 / сек'));
+    rows.push(row('В руке',b.held?names[b.held]:'пусто'));
+    if(b.electric){rows.push(row('Расход','1 энергия за перенос'));rows.push(row('Питание',res.power>=1?'есть':'нет энергии',res.power>=1?'ok':'bad'));}
+    rows.push(row('Направление',arrows[b.dir]));
+  }
+  if(hasRecipeUI(b)){
+    const rc=recipeOf(b);
+    rows.push(row('Рецепт',rc?rc.name:'не выбран',rc?'':'bad'));
+    const fuelRow=()=>row('Уголь',b.coal+' шт + '+b.fuel+' плав.');
+    if(rc){
+      const have=Object.entries(rc.input).every(([k,n])=>(b.inputs[k]||0)>=n);
+      const ct=craftTime(b,rc);
+      const needPower=b.type==='assembler'?ASM_POWER:(b.type==='efurnace'?EFURNACE_POWER:0);
+      let status='Ждёт сырьё',cls='warn';
+      if(b.buffer){status='Выход занят';cls='warn';}
+      else if(needPower&&!b.powered){status='Нет подключения';cls='bad';}
+      else if(needPower&&have&&res.power<needPower/TPS){status='Нет энергии';cls='bad';}
+      else if(b.type==='furnace'&&have&&b.fuel<=0&&b.coal<=0){status='Нет угля';cls='bad';}
+      else if(b.timer>0){status='Работает ('+Math.floor(b.timer/ct*100)+'%)';cls='ok';}
+      else if(have){status='Готов';cls='ok';}
+      rows.push(row('Статус',status,cls));
+      rows.push(row('Цикл',fmt(ct/TPS)+' с → '+fmt(recipeRate(b,rc))+' шт/с'));
+      Object.entries(rc.input).forEach(([k,n])=>rows.push(row(names[k],(b.inputs[k]||0)+' (нужно '+n+')')));
+      Object.entries(rc.output).forEach(([k,n])=>rows.push(row('Результат',n+' × '+names[k])));
+      if(needPower)rows.push(row('Энергия',needPower+' / сек'));
+      if(b.type==='furnace')rows.push(fuelRow());
+      rows.push(row('Выход',b.buffer?(b.bufCount||1)+' × '+names[b.buffer]:'пусто'));
+    }else{
+      if(b.type==='furnace')rows.push(fuelRow());
+      if(b.type==='efurnace')rows.push(row('Энергия',EFURNACE_POWER+' / сек'));
+      rows.push(row('Статус','Нажми, чтобы выбрать рецепт','warn'));
+    }
+  }
+  if(b.type==='lab'){
+    rows.push(row('Исследует',currentTech?techs[currentTech].name:'ничего не выбрано',currentTech?'':'bad'));
+    rows.push(row('Красная наука',(b.packs||0)+' / 5'));
+    rows.push(row('Зелёная наука',(b.gpacks||0)+' / 5'));
+    rows.push(row('Статус',b.working?'Работает':(!currentTech?'Выбери технологию':(((b.packs||0)>0&&(!techs[currentTech].green||(b.gpacks||0)>0))?(b.powered?'Нет энергии':'Нет подключения'):'Ждёт науку')),b.working?'ok':'warn'));
+    rows.push(row('Энергия',LAB_POWER+' / сек'));
+  }
+  if(b.type==='boiler'){
+    rows.push(row('Расход','0.25 угля/с + 1 вода/с'));
+    rows.push(row('Выдаёт','1 пар/с'));
+    rows.push(row('Уголь',b.coal+' шт + '+b.fuel+' пара'));
+    rows.push(row('Статус',b.burn>0?'Греет':'Простаивает',b.burn>0?'ok':'warn'));
+  }
+  if(b.type==='turbine'){
+    const act=(tick-b.run)<TPS+10;
+    rows.push(row('Статус',act?'Вырабатывает':'Нет пара',act?'ok':'warn'));
+    rows.push(row('Мощность','1 пар/с → 20 энергии/с'));
+  }
+  if(b.type==='pump')rows.push(row('Подача','5 воды/с'));
+  if(b.type==='pipe'){
+    const net=pipeNetwork(b);const f=networkFluid(net);
+    rows.push(row('Жидкость',f==='water'?'вода':(f==='steam'?'пар':'пусто')));
+    rows.push(row('В сети',networkAmount(net)+' (труб: '+net.length+')'));
+  }
+  if(b.type==='storage'){
+    const parts=Object.entries(b.stored);
+    if(!parts.length)rows.push(row('Содержимое','пусто'));
+    parts.forEach(([k,v])=>rows.push(row(names[k],v)));
+  }
+  if(needsPower(b))rows.push(row('Подключение',b.powered?'есть':'нет столба или генератора',b.powered?'ok':'bad'));
+  if(b.type==='turbine')rows.push(row('Подключение',b.connected?'к столбу подключена':'нет столба рядом',b.connected?'ok':'warn'));
+  if(b.type==='pole')rows.push(row('Зона',(COVER_R*2+1)+'×'+(COVER_R*2+1)+' клеток')),rows.push(row('Провод','до '+WIRE_RANGE+' клеток'));
+  return {title,desc:stats[b.type]||'',rows};
+}
+function updateInfoPanel(){
+  let html='';
+  if(mouseX>=0&&mouseY>=0&&mouseX<W&&mouseY<H){
+    const b=buildingAt(mouseX,mouseY);
+    const u=undergroundAt(mouseX,mouseY);
+    if(b){
+      const d=describe(b);
+      html=`<h4>${d.title}</h4><div class="desc">${d.desc}</div>${d.rows.join('')}`;
+    }else if(u){
+      const net=pipeNetwork(u);const f=networkFluid(net);
+      html=`<h4>Подземная труба</h4><div class="desc">Соединяется с соседними трубами. Сверху можно строить.</div>`+row('Жидкость',f==='water'?'вода':(f==='steam'?'пар':'пусто'))+row('В сети',networkAmount(net));
+    }else{
+      const g=grid[mouseY][mouseX].type;
+      const tn={ironOre:'Железная руда',copperOre:'Медная руда',coal:'Уголь',water:'Вода',tree:'Дерево'}[g];
+      if(tn)html=`<h4>${tn}</h4><div class="desc">${g==='water'?'Здесь можно поставить насос.':(g==='tree'?'Выбери топор или нажми ПКМ, чтобы срубить (+5 дерева). Строить на деревьях нельзя.':'Поставь бур 3×3 на это месторождение.')}</div>`;
+    }
+  }
+  if(html!==lastInfoHtml){
+    lastInfoHtml=html;
+    infoEl.innerHTML=html;
+    infoEl.style.display=html?'block':'none';
+  }
+}
+
+// ================= ГРАФИКА =================
+function rr(x,y,w,h,r,fill,stroke,lw){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke();}
+}
+function vgrad(y0,y1,c0,c1){const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);return g;}
+function gearPath(r,teeth){
+  ctx.beginPath();
+  for(let i=0;i<teeth*2;i++){
+    const a=i*Math.PI/teeth,rad=(i%2===0)?r:r*0.78;
+    const a2=a+Math.PI/teeth*0.5;
+    ctx.lineTo(Math.cos(a)*rad,Math.sin(a)*rad);
+    ctx.lineTo(Math.cos(a2)*rad,Math.sin(a2)*rad);
+  }
+  ctx.closePath();
+}
+function drawGear(cx,cy,r,ang,fill,edge){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
+  gearPath(r,8);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r*0.35,0,Math.PI*2);ctx.fillStyle='#1c2832';ctx.fill();
+  ctx.restore();
+}
+function withBuilding(b,ghost,fn){
+  const px=(b.x*S-camX)*zoom,py=(b.y*S-camY)*zoom;
+  ctx.save();ctx.globalAlpha=ghost?.55:1;
+  ctx.translate(px,py);ctx.scale(zoom,zoom);
+  const w=b.w*S,h=b.h*S;
+  rr(9,12,w-4,h-4,12,'rgba(70,42,8,.30)');
+  fn(w,h);
+  ctx.restore();
+}
+function recipeOutputColor(b){
+  const r=recipeOf(b);
+  if(!r)return null;
+  return itemColors[Object.keys(r.output)[0]];
+}
+function recipeBadge(b,cx,cy){
+  const col=recipeOutputColor(b);
+  if(col){
+    ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fillStyle='#111a22';ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,5.5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  }else{
+    ctx.fillStyle='#ffd166';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.fillText('?',cx,cy+5);
+  }
+}
+
+const hsh=(x,y,k)=>{const n=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return n-Math.floor(n);};
+function rock(px,py,r,base,light,seed){
+  ctx.beginPath();
+  for(let i=0;i<6;i++){const a=i*Math.PI/3+seed,rad=r*(0.75+0.35*hsh(seed,i,3));ctx.lineTo(px+Math.cos(a)*rad,py+Math.sin(a)*rad);}
+  ctx.closePath();ctx.fillStyle=base;ctx.fill();
+  ctx.beginPath();ctx.arc(px-r*.25,py-r*.3,r*.35,0,Math.PI*2);ctx.fillStyle=light;ctx.fill();
+}
+function drawItemIcon(item,cx,cy,r){
+  ctx.save();ctx.lineJoin='round';ctx.lineWidth=Math.max(1,r*.18);
+  if(item==='ironOre')rock(cx,cy,r,'#7d8a99','#c9d3de',1.3);
+  else if(item==='copperOre')rock(cx,cy,r,'#c8733f','#f0b27a',2.1);
+  else if(item==='coal')rock(cx,cy,r,'#232526','#5d6266',3.7);
+  else if(item==='ironPlate'||item==='copperPlate'){
+    const c=item==='ironPlate'?['#cfd8e1','#7f8b97']:['#e3955c','#9a5a2c'];
+    ctx.fillStyle=c[0];ctx.strokeStyle=c[1];ctx.beginPath();ctx.rect(cx-r,cy-r*.65,r*2,r*1.3);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(cx-r*.8,cy-r*.5,r*1.2,r*.25);
+  }
+  else if(item==='gear')drawGear(cx,cy,r*1.05,0,'#d9b04a','#5a4510');
+  else if(item==='wire'){
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#d9894a';ctx.fill();ctx.strokeStyle='#7a4310';ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,cy,r*.45,0,Math.PI*2);ctx.fillStyle='#3b2412';ctx.fill();
+    ctx.strokeStyle='#f0b27a';ctx.beginPath();ctx.arc(cx,cy,r*.75,0.3,2.2);ctx.stroke();
+  }
+  else if(item==='circuit'){
+    ctx.fillStyle='#3fae5a';ctx.strokeStyle='#1e5a2e';ctx.beginPath();ctx.rect(cx-r,cy-r,r*2,r*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#c8f0cf';ctx.lineWidth=Math.max(1,r*.14);
+    ctx.beginPath();ctx.moveTo(cx-r*.7,cy-r*.3);ctx.lineTo(cx,cy-r*.3);ctx.lineTo(cx,cy+r*.5);ctx.lineTo(cx+r*.7,cy+r*.5);ctx.stroke();
+    ctx.fillStyle='#1d3a24';ctx.fillRect(cx-r*.3,cy-r*.1,r*.6,r*.5);
+  }
+  else if(item==='redScience'){
+    ctx.fillStyle='#e0434d';ctx.strokeStyle='#5a0f14';
+    ctx.beginPath();ctx.moveTo(cx-r*.3,cy-r);ctx.lineTo(cx+r*.3,cy-r);ctx.lineTo(cx+r*.3,cy-r*.3);ctx.lineTo(cx+r,cy+r*.8);ctx.lineTo(cx-r,cy+r*.8);ctx.lineTo(cx-r*.3,cy-r*.3);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(cx-r*.15,cy-r*.9,r*.12,r*.6);
+  }
+  else if(item==='greenScience'){
+    ctx.fillStyle='#4cc45a';ctx.strokeStyle='#14501c';
+    ctx.beginPath();ctx.moveTo(cx-r*.3,cy-r);ctx.lineTo(cx+r*.3,cy-r);ctx.lineTo(cx+r*.3,cy-r*.3);ctx.lineTo(cx+r,cy+r*.8);ctx.lineTo(cx-r,cy+r*.8);ctx.lineTo(cx-r*.3,cy-r*.3);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(cx-r*.15,cy-r*.9,r*.12,r*.6);
+  }
+  else if(item==='beltPart'){
+    ctx.fillStyle='#d6a62a';ctx.strokeStyle='#5a4208';ctx.beginPath();ctx.rect(cx-r,cy-r*.55,r*2,r*1.1);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#2b2f33';ctx.fillRect(cx-r*.7,cy-r*.2,r*1.4,r*.4);
+  }
+  else if(item==='inserterPart'){
+    ctx.strokeStyle='#c8742a';ctx.lineWidth=Math.max(1.5,r*.35);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(cx-r*.8,cy+r*.7);ctx.lineTo(cx,cy-r*.2);ctx.lineTo(cx+r*.8,cy-r*.7);ctx.stroke();
+    ctx.fillStyle='#f2c01e';ctx.beginPath();ctx.arc(cx+r*.8,cy-r*.7,r*.28,0,Math.PI*2);ctx.fill();
+  }
+  else{ctx.fillStyle=itemColors[item]||'#fff';ctx.beginPath();ctx.arc(cx,cy,r*.8,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+function drawIO(w,h,col){
+  col=col||'#f2c01e';
+  rr(w/2-10,0,20,5,2,col,'#7a5a08',1);rr(w/2-10,h-5,20,5,2,col,'#7a5a08',1);
+  rr(0,h/2-10,5,20,2,col,'#7a5a08',1);rr(w-5,h/2-10,5,20,2,col,'#7a5a08',1);
+}
+function rivets(w,h,col){
+  [[9,9],[w-9,9],[9,h-9],[w-9,h-9]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fillStyle=col||'#9fb0be';ctx.fill();ctx.strokeStyle='#0d141a';ctx.lineWidth=1;ctx.stroke();});
+}
+function recipePlate(b,cx,cy,rad){
+  ctx.beginPath();ctx.arc(cx,cy,rad,0,Math.PI*2);ctx.fillStyle='#101a22';ctx.fill();ctx.strokeStyle='#6f8aa0';ctx.lineWidth=2;ctx.stroke();
+  const r=recipeOf(b);
+  if(r)drawItemIcon(Object.keys(r.output)[0],cx,cy,rad*.62);
+  else{ctx.fillStyle='#ffd166';ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.fillText('?',cx,cy+8);}
+}
+function drawFurnaceG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const working=b.recipe&&b.timer>0;
+    rr(2,6,w-4,h-8,9,vgrad(0,h,'#6a5446','#3d2f27'),'#1d1510',3);
+    ctx.strokeStyle='rgba(20,10,5,.4)';ctx.lineWidth=1.5;
+    for(let r=0;r<4;r++){const yy=14+r*11;ctx.beginPath();ctx.moveTo(5,yy);ctx.lineTo(w-5,yy);ctx.stroke();
+      for(let xx=(r%2?12:20);xx<w-5;xx+=16){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+11);ctx.stroke();}}
+    rr(2,6,w-4,8,6,'rgba(255,255,255,.12)');
+    rr(w-22,0,15,15,3,vgrad(0,15,'#5a4d42','#2f2620'),'#1a1410',2);
+    const ox=w/2-15,oy=h-32;
+    rr(ox,oy,30,22,11,'#120b07','#2c2118',3);
+    if(working){
+      const fl=11+Math.sin(tick*.3)*2.5;
+      const g=ctx.createRadialGradient(w/2,oy+15,1,w/2,oy+15,fl+6);
+      g.addColorStop(0,'rgba(255,235,130,.95)');g.addColorStop(.5,'rgba(255,120,25,.85)');g.addColorStop(1,'rgba(150,30,0,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(w/2,oy+15,fl+6,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<3;i++){const rise=(tick*.6+i*9)%26;ctx.fillStyle=`rgba(210,210,210,${Math.max(0,.4-rise/70)})`;ctx.beginPath();ctx.arc(w-14+Math.sin(tick*.1+i)*3,-rise,3+rise/12,0,Math.PI*2);ctx.fill();}
+    }else{ctx.fillStyle=(b.fuel>0||b.coal>0)?'rgba(200,70,10,.55)':'rgba(120,40,10,.25)';ctx.beginPath();ctx.arc(w/2,oy+15,6,0,Math.PI*2);ctx.fill();}
+    recipePlate(b,18,26,13);
+  });
+}
+function drawEFurnaceG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const working=b.recipe&&b.timer>0;
+    rr(3,3,w-6,h-6,9,vgrad(0,h,'#4b5a68','#27323c'),'#0f1720',3);
+    rr(10,10,w-20,h-20,6,'#1b2630','#6f8aa0',2);
+    const glow=working?(.55+.45*Math.sin(tick*.2)):0;
+    for(let i=0;i<4;i++){const yy=20+i*10;
+      ctx.strokeStyle=working?`rgba(255,${120+Math.floor(glow*80)},30,${.7+glow*.3})`:'#5a3a2a';ctx.lineWidth=3;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(18,yy);for(let x=18;x<=w-18;x+=8)ctx.lineTo(x+4,yy+(((x-18)/8)%2===0?-3:3));ctx.stroke();ctx.lineCap='butt';}
+    if(working){const g=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,40);g.addColorStop(0,`rgba(255,160,50,${.3+glow*.2})`);g.addColorStop(1,'rgba(255,100,20,0)');ctx.fillStyle=g;ctx.fillRect(10,10,w-20,h-20);}
+    rivets(w,h);drawIO(w,h);
+    recipePlate(b,w/2,h/2,17);
+    const lamp=!b.recipe?'#e0463c':(working?'#52e07a':'#ffc247');
+    ctx.beginPath();ctx.arc(w-16,h-16,4.5,0,Math.PI*2);ctx.fillStyle='#10171d';ctx.fill();
+    ctx.beginPath();ctx.arc(w-16,h-16,3,0,Math.PI*2);ctx.fillStyle=lamp;ctx.fill();
+  });
+}
+function drawAssemblerG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const working=b.recipe&&b.timer>0;
+    rr(3,3,w-6,h-6,9,vgrad(0,h,'#3a5068','#1d2d3c'),'#0b1219',3);
+    rr(10,10,w-20,h-20,6,'#1b2b3a','#4f6b82',2);
+    rr(3,3,w-6,10,8,'rgba(255,255,255,.10)');
+    if(working){ctx.strokeStyle=`rgba(126,231,135,${.45+.3*Math.sin(tick*.2)})`;ctx.lineWidth=3;ctx.strokeRect(13,13,w-26,h-26);}
+    rivets(w,h);drawIO(w,h);
+    recipePlate(b,w/2,h/2,19);
+    const lamp=!b.recipe?'#e0463c':(working?'#52e07a':'#ffc247');
+    ctx.beginPath();ctx.arc(w-16,h-16,4.5,0,Math.PI*2);ctx.fillStyle='#10171d';ctx.fill();
+    ctx.beginPath();ctx.arc(w-16,h-16,3,0,Math.PI*2);ctx.fillStyle=lamp;ctx.fill();
+  });
+}
+function drawLabG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const active=b.working;
+    rr(6,9,w-8,h-9,11,'rgba(0,0,0,.35)');
+    rr(3,4,w-6,h-9,11,vgrad(0,h,'#5f7f6c','#25423a'),'#0f1d18',3);
+    rr(3,4,w-6,12,8,'rgba(255,255,255,.14)');
+    rr(14,18,w-28,h-42,9,'#0f1d18','#7ee787',2);
+    ctx.strokeStyle='#bfe9d0';ctx.lineWidth=2.5;ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(40,30);ctx.lineTo(56,30);ctx.moveTo(43,30);ctx.lineTo(43,44);ctx.lineTo(34,64);ctx.lineTo(62,64);ctx.lineTo(53,44);ctx.lineTo(53,30);ctx.stroke();
+    ctx.fillStyle=active?'#7ee787':'#3e6a52';ctx.beginPath();ctx.moveTo(38,56);ctx.lineTo(58,56);ctx.lineTo(62,64);ctx.lineTo(34,64);ctx.closePath();ctx.fill();
+    if(active){for(let i=0;i<3;i++){const r=(tick*.6+i*9)%24;ctx.fillStyle=`rgba(126,231,135,${Math.max(0,.7-r/30)})`;ctx.beginPath();ctx.arc(44+i*5+Math.sin(tick*.1+i)*2,54-r,2,0,Math.PI*2);ctx.fill();}}
+    const lamp=!currentTech?'#e0463c':(active?'#52e07a':'#ffc247');
+    ctx.beginPath();ctx.arc(w-18,h-14,5,0,Math.PI*2);ctx.fillStyle='#10171d';ctx.fill();
+    ctx.beginPath();ctx.arc(w-18,h-14,3.5,0,Math.PI*2);ctx.fillStyle=lamp;ctx.fill();
+  });
+}
+function drawMinerG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const cx=w/2,cy=h/2,R=Math.min(w,h)/2-3;
+    const run=!b.noPower&&(b.timer>0||ghost);
+    const g=ctx.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);
+    g.addColorStop(0,'#8a9099');g.addColorStop(.55,'#454b52');g.addColorStop(1,'#1c2024');
+    ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='#0e1114';ctx.lineWidth=3;ctx.stroke();
+    ctx.strokeStyle='rgba(215,225,235,.35)';ctx.lineWidth=1.6;
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+.3;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*R*.4,cy+Math.sin(a)*R*.4);ctx.lineTo(cx+Math.cos(a)*R*.98,cy+Math.sin(a)*R*.98);ctx.stroke();}
+    ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+.3,r2=R*.68;ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);}ctx.closePath();ctx.stroke();
+    ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+.3+Math.PI/6,r2=R*.88;ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);}ctx.closePath();ctx.stroke();
+    if(run){ctx.save();ctx.translate(cx,cy);ctx.rotate(tick*.08);ctx.strokeStyle='rgba(240,176,48,.85)';ctx.lineWidth=3;ctx.setLineDash([10,9]);ctx.beginPath();ctx.arc(0,0,R*.52,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    ctx.beginPath();ctx.arc(cx,cy,R*.36,0,Math.PI*2);ctx.fillStyle='#12171b';ctx.fill();ctx.strokeStyle=b.electric?'#7fd4ff':'#d98c1f';ctx.lineWidth=2.5;ctx.stroke();
+    drawItemIcon(b.resource,cx,cy,R*.24);
+    if(b.electric){ctx.fillStyle='#ffd166';ctx.strokeStyle='#7a5a08';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(w-12,6);ctx.lineTo(w-22,20);ctx.lineTo(w-16,20);ctx.lineTo(w-20,34);ctx.lineTo(w-8,16);ctx.lineTo(w-15,16);ctx.closePath();ctx.fill();ctx.stroke();}
+  });
+}
+function drawBoilerG(b,ghost){
+  const px=(b.x*S-camX)*zoom,py=(b.y*S-camY)*zoom;
+  const horizontal=b.w>=b.h;
+  ctx.save();ctx.globalAlpha=ghost?.55:1;
+  if(horizontal){ctx.translate(px,py);ctx.scale(zoom,zoom);}
+  else{ctx.translate(px+b.w*S*zoom,py);ctx.rotate(Math.PI/2);ctx.scale(zoom,zoom);}
+  const L=Math.max(b.w,b.h)*S,T=Math.min(b.w,b.h)*S;
+  const burning=b.burn>0;
+  rr(5,8,L-6,T-8,10,'rgba(0,0,0,.35)');
+  rr(3,5,L-6,T-10,12,vgrad(0,T,'#7b8590','#3c444d'),'#161b20',3);
+  rr(3,5,L-6,9,8,'rgba(255,255,255,.16)');
+  ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=2;
+  for(let x=44;x<L-16;x+=18){ctx.beginPath();ctx.moveTo(x,9);ctx.lineTo(x,T-9);ctx.stroke();}
+  rr(3,5,38,T-10,12,vgrad(0,T,'#5f2d18','#3a190b'),'#1d0d06',3);
+  rr(9,T/2-12,26,24,8,'#150b06','#2c1a10',2);
+  if(burning){
+    const g=ctx.createRadialGradient(22,T/2,1,22,T/2,18);
+    g.addColorStop(0,'rgba(255,230,120,.95)');g.addColorStop(.6,'rgba(255,110,20,.8)');g.addColorStop(1,'rgba(160,30,0,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(22,T/2+Math.sin(tick*.3)*1.5,16,0,Math.PI*2);ctx.fill();
+  }
+  rr(14,0,12,8,2,'#2a2e33','#14171a',1.5);
+  rr(L-10,T/2-8,10,16,3,'#5d6a75','#1c2328',2);
+  rr(L/2-8,T-8,16,8,3,'#2a5f86','#12354f',2);
+  for(let i=0;i<Math.min(b.coal,5);i++){
+    ctx.beginPath();ctx.arc(48+i*8,T-14,2.8,0,Math.PI*2);ctx.fillStyle='#111';ctx.fill();
+  }
+  ctx.restore();
+}
+function drawTurbineG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    const active=(tick-b.run)<TPS+10;
+    rr(6,9,w-8,h-9,12,'rgba(0,0,0,.35)');
+    rr(3,4,w-6,h-9,12,vgrad(0,h,'#5a8798','#2b4854'),'#10202a',3);
+    rr(3,4,w-6,10,8,'rgba(255,255,255,.14)');
+    rr(0,h/2-8,7,16,2,'#4c5c66','#14202a',1.5);
+    rr(w-7,h/2-8,7,16,2,'#4c5c66','#14202a',1.5);
+    const cx=w/2,cy=h/2-1;
+    ctx.beginPath();ctx.arc(cx,cy,32,0,Math.PI*2);ctx.fillStyle='#10181e';ctx.fill();
+    ctx.strokeStyle='#9bbccc';ctx.lineWidth=3;ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(active?tick*.18:0);
+    ctx.strokeStyle='#d6e4ec';ctx.lineWidth=4;
+    for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(26,0);ctx.stroke();ctx.restore();}
+    ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.strokeStyle='#8fb1c2';ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fillStyle='#e7c14b';ctx.fill();ctx.strokeStyle='#6a5316';ctx.lineWidth=2;ctx.stroke();
+    ctx.restore();
+    if(active){
+      for(let i=0;i<3;i++){
+        const rise=(tick*.7+i*10)%28;
+        ctx.fillStyle=`rgba(235,240,245,${Math.max(0,.35-rise/80)})`;
+        ctx.beginPath();ctx.arc(w-14+Math.sin(tick*.1+i)*3,8-rise,3+rise/10,0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.beginPath();ctx.arc(w-16,h-14,5,0,Math.PI*2);ctx.fillStyle='#10171d';ctx.fill();
+    ctx.beginPath();ctx.arc(w-16,h-14,3.5,0,Math.PI*2);ctx.fillStyle=active?'#52e07a':'#6a7680';ctx.fill();
+  });
+}
+function drawPumpG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    rr(5,8,w-6,h-8,6,'rgba(0,0,0,.35)');
+    rr(3,4,w-6,h-8,7,vgrad(0,h,'#3d86b3','#1c4a69'),'#0e2a3d',2.5);
+    ctx.save();ctx.translate(w/2,h/2-1);ctx.rotate(tick*.15);
+    ctx.strokeStyle='#cfeaf7';ctx.lineWidth=2.5;
+    for(let i=0;i<3;i++){ctx.rotate(Math.PI*2/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(8,0);ctx.stroke();}
+    ctx.restore();
+    ctx.beginPath();ctx.arc(w/2,h/2-1,2.5,0,Math.PI*2);ctx.fillStyle='#e8f6ff';ctx.fill();
+  });
+}
+function drawStorageG(b,ghost){
+  withBuilding(b,ghost,(w,h)=>{
+    rr(5,10,w-6,h-10,4,'rgba(0,0,0,.35)');
+    rr(3,6,w-6,h-9,4,vgrad(0,h,'#b88442','#7a5324'),'#3e2810',2.5);
+    ctx.strokeStyle='rgba(50,30,10,.55)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(4,14);ctx.lineTo(w-4,14);ctx.stroke();
+    ctx.fillStyle='#cfd5da';ctx.fillRect(w/2-3,12,6,6);
+    ctx.strokeStyle='#4a4f54';ctx.lineWidth=1;ctx.strokeRect(w/2-3,12,6,6);
+    const total=Object.values(b.stored).reduce((a,v)=>a+v,0);
+    if(total){ctx.fillStyle='#fff';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText(total>999?'999+':total,w/2,h-6);}
+  });
+}
+function drawBelt(b,ghost=false){
+  const px=(b.x*S-camX)*zoom,py=(b.y*S-camY)*zoom,sz=S*zoom,cx=px+sz/2,cy=py+sz/2;
+  ctx.globalAlpha=ghost?.55:1;
+  ctx.fillStyle='rgba(70,42,8,.28)';ctx.fillRect(px+3*zoom,py+5*zoom,sz-2*zoom,sz-2*zoom);
+  ctx.save();
+  ctx.beginPath();ctx.rect(px,py,sz,sz);ctx.clip();
+  ctx.fillStyle='#1b1f22';ctx.fillRect(px,py,sz,sz);
+  ctx.translate(cx,cy);ctx.rotate(b.dir*Math.PI/2);ctx.scale(zoom,zoom);
+  const off=(tick*BELT_STEP*beltMult*S)%16;
+  const g=ctx.createLinearGradient(0,-13,0,13);
+  g.addColorStop(0,'#2e3338');g.addColorStop(.5,'#4a5157');g.addColorStop(1,'#2e3338');
+  ctx.fillStyle=g;ctx.fillRect(-16,-13,32,26);
+  for(let k=-2;k<=2;k++){
+    const u=off+k*16-8;
+    ctx.fillStyle='rgba(0,0,0,.30)';ctx.fillRect(u-1.5,-13,3,26);
+    ctx.fillStyle='rgba(255,255,255,.09)';ctx.fillRect(u+1.5,-13,2,26);
+  }
+  ctx.fillStyle='#6d747b';ctx.fillRect(-16,-16,32,3);ctx.fillRect(-16,13,32,3);
+  ctx.fillStyle='#9aa3ab';ctx.fillRect(-16,-16,32,1);ctx.fillRect(-16,13,32,1);
+  ctx.fillStyle='#14181b';ctx.fillRect(-16,-13,32,1.5);ctx.fillRect(-16,11.5,32,1.5);
+  ctx.strokeStyle='#f2c01e';ctx.lineWidth=2.6;ctx.lineJoin='miter';ctx.lineCap='butt';
+  for(let k=-1;k<=2;k++){
+    const u=off+k*16;
+    ctx.globalAlpha=(ghost?.55:1)*0.95;
+    ctx.beginPath();ctx.moveTo(u-4,-7);ctx.lineTo(u+3,0);ctx.lineTo(u-4,7);ctx.stroke();
+  }
+  ctx.restore();
+  ctx.lineWidth=1;ctx.globalAlpha=1;
+}
+function drawUBelt(b,ghost=false){
+  const cx=(b.x*S-camX)*zoom+S*zoom/2,cy=(b.y*S-camY)*zoom+S*zoom/2;
+  const isIn=b.role==='in';
+  ctx.save();ctx.globalAlpha=ghost?.6:1;
+  ctx.translate(cx,cy);ctx.rotate(b.dir*Math.PI/2);ctx.scale(zoom,zoom);
+  ctx.fillStyle='#202529';ctx.fillRect(-14,-14,28,28);
+  ctx.fillStyle='#343d44';ctx.fillRect(-12,-12,24,24);
+  ctx.strokeStyle='#ffb347';ctx.lineWidth=2;
+  const off=(tick*(32*BELT_STEP*0.5))%14;
+  for(const s of [-7,7]){
+    for(let k=0;k<2;k++){
+      const t=((k*14+off)%28)-14;
+      if((isIn&&t<0)||(!isIn&&t>0)){
+        ctx.beginPath();ctx.moveTo(t-3,s-3);ctx.lineTo(t+3,s);ctx.lineTo(t-3,s+3);ctx.stroke();
+      }
+    }
+  }
+  const hx=isIn?0:-16;
+  const g=ctx.createLinearGradient(hx,0,hx+16,0);
+  if(isIn){g.addColorStop(0,'#7a838b');g.addColorStop(1,'#3a4249');}
+  else{g.addColorStop(0,'#3a4249');g.addColorStop(1,'#7a838b');}
+  rr(hx,-15,16,30,4,g,'#14181b',2);
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(hx+2,-13,12,5);
+  ctx.fillStyle='#07090b';
+  if(isIn){ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(5,-8);ctx.lineTo(5,8);ctx.lineTo(0,11);ctx.closePath();ctx.fill();}
+  else{ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(-5,-8);ctx.lineTo(-5,8);ctx.lineTo(0,11);ctx.closePath();ctx.fill();}
+  ctx.strokeStyle='#ffb347';ctx.lineWidth=2;
+  const ax=isIn?9:-7;
+  ctx.beginPath();ctx.moveTo(ax-3,-4);ctx.lineTo(ax+3,0);ctx.lineTo(ax-3,4);ctx.stroke();
+  ctx.restore();
+}
+function drawPipe(b,ghost=false,under=false){
+  const px=(b.x*S-camX)*zoom,py=(b.y*S-camY)*zoom,sz=S*zoom,cx=px+sz/2,cy=py+sz/2;
+  ctx.globalAlpha=ghost?.55:1;
+  if(under){
+    ctx.fillStyle='#182430';ctx.fillRect(px+8*zoom,py+8*zoom,sz-16*zoom,sz-16*zoom);
+    ctx.strokeStyle=b.fluid==='steam'?'#cfd8e3':(b.fluid==='water'?'#7fd4ff':'#4a5a68');
+    ctx.setLineDash([4*zoom,3*zoom]);ctx.lineWidth=2.5*zoom;
+    ctx.strokeRect(px+9*zoom,py+9*zoom,sz-18*zoom,sz-18*zoom);ctx.setLineDash([]);
+  }else{
+    ctx.fillStyle='#39434b';ctx.fillRect(px+5*zoom,py+5*zoom,sz-10*zoom,sz-10*zoom);
+    ctx.fillStyle=b.fluid==='steam'?'#6a7480':(b.fluid==='water'?'#1d4e6b':'#2c363f');
+    ctx.fillRect(px+8*zoom,py+8*zoom,sz-16*zoom,sz-16*zoom);
+    ctx.strokeStyle='#79858e';ctx.lineWidth=2.5*zoom;ctx.strokeRect(px+7*zoom,py+7*zoom,sz-14*zoom,sz-14*zoom);
+  }
+  ctx.lineWidth=1;
+  if(b.amount>0){ctx.fillStyle=b.fluid==='steam'?'#e8f1ff':'#8fe3ff';ctx.font=`bold ${9*zoom}px Arial`;ctx.textAlign='center';ctx.fillText(b.amount,cx,cy+3*zoom);}
+  ctx.globalAlpha=1;
+}
+function drawSplitterCell(part,ghost=false){
+  const px=(part.x*S-camX)*zoom,py=(part.y*S-camY)*zoom,sz=S*zoom,cx=px+sz/2,cy=py+sz/2,d=dirs[part.dir];
+  ctx.globalAlpha=ghost?.55:1;
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(px+3*zoom,py+sz-4*zoom,sz-6*zoom,4*zoom);
+  ctx.fillStyle='#6b4a1f';ctx.fillRect(px+2*zoom,py+2*zoom,sz-4*zoom,sz-4*zoom);
+  ctx.strokeStyle='#ffb347';ctx.lineWidth=3*zoom;ctx.strokeRect(px+2*zoom,py+2*zoom,sz-4*zoom,sz-4*zoom);
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(px+2*zoom,py+2*zoom,sz-4*zoom,(sz-4*zoom)*0.22);
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5*zoom;
+  ctx.beginPath();ctx.moveTo(cx-d[0]*8*zoom,cy-d[1]*8*zoom);ctx.lineTo(cx+d[0]*9*zoom,cy+d[1]*9*zoom);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx+d[0]*4*zoom-d[1]*5*zoom,cy+d[1]*4*zoom+d[0]*5*zoom);
+  ctx.lineTo(cx+d[0]*9*zoom,cy+d[1]*9*zoom);
+  ctx.lineTo(cx+d[0]*4*zoom+d[1]*5*zoom,cy+d[1]*4*zoom-d[0]*5*zoom);
+  ctx.stroke();
+  ctx.lineWidth=1;ctx.globalAlpha=1;
+}
+function drawInserter(ins,ghost=false){
+  const px=(ins.x*S-camX)*zoom,py=(ins.y*S-camY)*zoom,sz=S*zoom,cx=px+sz/2,cy=py+sz/2,d=dirs[ins.dir];
+  ctx.globalAlpha=ghost?.55:1;
+  ctx.fillStyle='rgba(70,42,8,.3)';ctx.fillRect(px+8*zoom,py+10*zoom,sz-12*zoom,sz-12*zoom);
+  ctx.fillStyle=ins.electric?'#2a4a63':'#5a4026';ctx.fillRect(px+7*zoom,py+7*zoom,sz-14*zoom,sz-14*zoom);
+  ctx.strokeStyle=ins.electric?'#7fd4ff':'#2c1d0f';ctx.lineWidth=2*zoom;ctx.strokeRect(px+7*zoom,py+7*zoom,sz-14*zoom,sz-14*zoom);
+  const reach=(ins.held?13:8)*zoom;
+  ctx.strokeStyle=ins.electric?'#9fd8f0':'#c8742a';ctx.lineWidth=4*zoom;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(cx-d[0]*6*zoom,cy-d[1]*6*zoom);ctx.lineTo(cx+d[0]*reach,cy+d[1]*reach);ctx.stroke();
+  ctx.strokeStyle='#f2c01e';ctx.lineWidth=2.4*zoom;
+  const ex=cx+d[0]*reach,ey=cy+d[1]*reach;
+  ctx.beginPath();ctx.moveTo(ex-d[1]*4*zoom,ey+d[0]*4*zoom);ctx.lineTo(ex+d[0]*3*zoom,ey+d[1]*3*zoom);ctx.lineTo(ex+d[1]*4*zoom,ey-d[0]*4*zoom);ctx.stroke();
+  ctx.lineCap='butt';
+  if(ins.held)drawItemIcon(ins.held,ex+d[0]*4*zoom,ey+d[1]*4*zoom,4*zoom);
+  ctx.beginPath();ctx.arc(cx-d[0]*6*zoom,cy-d[1]*6*zoom,3*zoom,0,Math.PI*2);ctx.fillStyle='#ffb347';ctx.fill();ctx.strokeStyle='#4a2a0a';ctx.lineWidth=1*zoom;ctx.stroke();
+  if(ghost&&ins.electric){ctx.save();ctx.translate(cx,cy);ctx.rotate(tick*.15);ctx.strokeStyle='#7fd4ff';ctx.lineWidth=2*zoom;ctx.beginPath();ctx.arc(0,0,10*zoom,0,Math.PI*1.5);ctx.stroke();ctx.restore();}
+  ctx.lineWidth=1;ctx.globalAlpha=1;
+}
+function drawGhost(){
+  if(mouseX<0||mouseY<0)return;
+  const ok=canPlace(tool,mouseX,mouseY);
+  const sz=S*zoom;
+  if(tool==='belt')drawBelt({x:mouseX,y:mouseY,dir:rot},true);
+  else if(tool==='undergroundBelt'){
+    const p=findUPartner(mouseX,mouseY,rot);
+    drawUBelt({x:mouseX,y:mouseY,dir:rot,role:p?'out':'in',partner:p},true);
+    if(p){
+      ctx.strokeStyle='rgba(127,212,255,.6)';ctx.lineWidth=2*zoom;ctx.setLineDash([5*zoom,4*zoom]);
+      ctx.beginPath();ctx.moveTo((p.x*S-camX)*zoom+sz/2,(p.y*S-camY)*zoom+sz/2);ctx.lineTo((mouseX*S-camX)*zoom+sz/2,(mouseY*S-camY)*zoom+sz/2);ctx.stroke();
+      ctx.setLineDash([]);ctx.lineWidth=1;
+    }
+  }
+  else if(tool==='pipe')drawPipe({x:mouseX,y:mouseY,fluid:null,amount:0},true,false);
+  else if(tool==='undergroundPipe')drawPipe({x:mouseX,y:mouseY,fluid:null,amount:0},true,true);
+  else if(tool==='pole')drawPoleGhost(mouseX,mouseY);
+  else if(tool==='inserter')drawInserter({x:mouseX,y:mouseY,dir:rot,held:null,electric:false},true);
+  else if(tool==='electricInserter')drawInserter({x:mouseX,y:mouseY,dir:rot,held:null,electric:true},true);
+  else if(tool==='splitter'){
+    const c2=splitterSecondCell(mouseX,mouseY,rot);
+    drawSplitterCell({x:mouseX,y:mouseY,dir:rot},true);
+    drawSplitterCell({x:c2.x,y:c2.y,dir:rot},true);
+    ctx.strokeStyle=ok?'#7ee787':'#ff5555';ctx.lineWidth=3*zoom;
+    [[mouseX,mouseY],[c2.x,c2.y]].forEach(([gx,gy])=>ctx.strokeRect((gx*S-camX)*zoom+2*zoom,(gy*S-camY)*zoom+2*zoom,sz-4*zoom,sz-4*zoom));
+    ctx.lineWidth=1;return;
+  }
+  else{
+    const tl=topLeft(tool,mouseX,mouseY);
+    const g={x:tl.x,y:tl.y,w:tl.w,h:tl.h,type:tool,recipe:null,inputs:{},timer:0,buffer:null,coal:0,fuel:0,burn:0,run:-999,stored:{},resource:'ironOre',packs:0,working:false,electric:tool==='electricMiner'};
+    if(tool==='miner'||tool==='electricMiner'){const f=footprintInfo(tool,mouseX,mouseY);let best='ironOre';for(const k of oreTypes)if(f.ore[k]>f.ore[best])best=k;g.resource=best;drawMinerG(g,true);}
+    if(tool==='furnace')drawFurnaceG(g,true);
+    if(tool==='electricFurnace'){g.type='efurnace';drawEFurnaceG(g,true);}
+    if(tool==='assembler')drawAssemblerG(g,true);
+    if(tool==='boiler')drawBoilerG(g,true);
+    if(tool==='turbine')drawTurbineG(g,true);
+    if(tool==='pump')drawPumpG(g,true);
+    if(tool==='storage')drawStorageG(g,true);
+    if(tool==='lab')drawLabG(g,true);
+    ctx.strokeStyle=ok?'#7ee787':'#ff5555';ctx.lineWidth=3*zoom;
+    ctx.strokeRect((tl.x*S-camX)*zoom+1.5*zoom,(tl.y*S-camY)*zoom+1.5*zoom,tl.w*sz-3*zoom,tl.h*sz-3*zoom);
+    ctx.lineWidth=1;return;
+  }
+  const px=(mouseX*S-camX)*zoom,py=(mouseY*S-camY)*zoom;
+  ctx.strokeStyle=ok?'#7ee787':'#ff5555';ctx.lineWidth=3*zoom;ctx.strokeRect(px+2*zoom,py+2*zoom,sz-4*zoom,sz-4*zoom);ctx.lineWidth=1;
+}
+function terrainColor(x,y,type){
+  if(type==='water')return '#164d6b';
+  if(type==='ironOre')return '#586a7b';
+  if(type==='copperOre')return '#7a5433';
+  if(type==='coal')return '#20201f';
+  const n=(Math.sin(x*12.9898+y*78.233)*43758.5453)%1;
+  const v=Math.abs(n),base=[38,54,41],variation=Math.floor(v*16)-8;
+  return `rgb(${base[0]+variation},${base[1]+variation},${base[2]+variation})`;
+}
+function drawTerrain(x,y){
+  const px=(x*S-camX)*zoom,py=(y*S-camY)*zoom,sz=S*zoom,c=grid[y][x],t=c.type;
+  const v=hsh(x,y,0),v2=hsh(x>>2,y>>2,1);
+  const sr=Math.round(198+v*10+v2*14),sg=Math.round(158+v*10+v2*12),sb=Math.round(94+v*8+v2*8);
+  if(t==='water'){
+    ctx.fillStyle=`rgb(${38+Math.round(v*8)},${118+Math.round(v*10)},${132+Math.round(v*10)})`;ctx.fillRect(px,py,sz,sz);
+    ctx.strokeStyle='rgba(200,240,245,.28)';ctx.lineWidth=1.5*zoom;
+    const wave=Math.sin(tick*0.05+x*0.7+y*0.4)*3*zoom;
+    ctx.beginPath();ctx.moveTo(px+4*zoom,py+sz*0.4+wave);ctx.lineTo(px+sz-4*zoom,py+sz*0.4+wave);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px+9*zoom,py+sz*0.7-wave);ctx.lineTo(px+sz-9*zoom,py+sz*0.7-wave);ctx.stroke();
+    ctx.lineWidth=1;
+    ctx.fillStyle='rgba(222,200,130,.85)';const e=4*zoom;
+    if(y>0&&grid[y-1][x].type!=='water')ctx.fillRect(px,py,sz,e);
+    if(y<H-1&&grid[y+1][x].type!=='water')ctx.fillRect(px,py+sz-e,sz,e);
+    if(x>0&&grid[y][x-1].type!=='water')ctx.fillRect(px,py,e,sz);
+    if(x<W-1&&grid[y][x+1].type!=='water')ctx.fillRect(px+sz-e,py,e,sz);
+    return;
+  }
+  ctx.fillStyle=`rgb(${sr},${sg},${sb})`;ctx.fillRect(px,py,sz,sz);
+  if(t==='ground'||t==='tree'){
+    if(t==='tree'){ctx.fillStyle='rgba(70,100,40,.28)';ctx.fillRect(px,py,sz,sz);}
+    ctx.fillStyle='rgba(120,80,30,.22)';
+    for(let i=0;i<2;i++){ctx.fillRect(px+hsh(x,y,5+i)*sz*.9,py+hsh(x,y,8+i)*sz*.9,2*zoom,2*zoom);}
+    return;
+  }
+  ctx.fillStyle=t==='coal'?'rgba(40,30,20,.28)':'rgba(90,60,25,.20)';ctx.fillRect(px,py,sz,sz);
+  const cfg={ironOre:['#7d8a99','#cdd6e0'],copperOre:['#c8733f','#f2b88a'],coal:['#222426','#60666b']}[t];
+  for(let i=0;i<4;i++){
+    const rx=px+(0.15+0.7*hsh(x,y,10+i))*sz,ry=py+(0.15+0.7*hsh(x,y,20+i))*sz,rr_=(3.2+hsh(x,y,30+i)*3.2)*zoom;
+    rock(rx,ry,rr_,cfg[0],cfg[1],hsh(x,y,40+i)*6);
+  }
+}
+
+function drawPoles(){
+  const sz=S*zoom,T=(wx,wy)=>({x:(wx-camX)*zoom,y:(wy-camY)*zoom});
+  const poles=buildings.filter(b=>b.type==='pole');
+  if(tool==='pole'){
+    ctx.fillStyle='rgba(126,231,135,.08)';ctx.strokeStyle='rgba(126,231,135,.4)';ctx.lineWidth=1.5*zoom;
+    poles.forEach(p=>{const q=T((p.x-COVER_R)*S,(p.y-COVER_R)*S),w=(2*COVER_R+1)*sz;ctx.fillRect(q.x,q.y,w,w);ctx.strokeRect(q.x,q.y,w,w);});
+  }
+  ctx.strokeStyle='rgba(60,36,16,.9)';ctx.lineWidth=1.6*zoom;
+  powerLinks.forEach(([a,b])=>{
+    const A=T((a.x+.5)*S,(a.y+.5)*S-20),B=T((b.x+.5)*S,(b.y+.5)*S-20);
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo((A.x+B.x)/2,(A.y+B.y)/2+Math.hypot(A.x-B.x,A.y-B.y)*.07+5*zoom,B.x,B.y);ctx.stroke();
+  });
+  poles.forEach(p=>{const c=T((p.x+.5)*S,(p.y+.5)*S+10);drawPoleSprite(c.x,c.y,1);});
+  buildings.forEach(b=>{
+    const bad=(needsPower(b)&&b.w>1&&!b.powered)||(b.type==='turbine'&&!b.connected);
+    if(!bad)return;
+    const c=T((b.x+b.w/2)*S,(b.y+b.h/2)*S);
+    ctx.globalAlpha=.65+.35*Math.sin(tick*.1);
+    ctx.fillStyle='rgba(30,10,10,.8)';ctx.beginPath();ctx.arc(c.x,c.y,11*zoom,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ff5a4a';ctx.beginPath();ctx.moveTo(c.x+2*zoom,c.y-8*zoom);ctx.lineTo(c.x-5*zoom,c.y+1*zoom);ctx.lineTo(c.x-1*zoom,c.y+1*zoom);ctx.lineTo(c.x-3*zoom,c.y+8*zoom);ctx.lineTo(c.x+5*zoom,c.y-2*zoom);ctx.lineTo(c.x+1*zoom,c.y-2*zoom);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;
+  });
+  ctx.lineWidth=1;
+}
+
+let parts=[];
+function drawTree(x,y){
+  const sw=Math.sin(tick*.03+x*.9+y*.5)*1.4*zoom;
+  const cx=(x*S-camX)*zoom+S*zoom/2+sw*.5,cy=(y*S-camY)*zoom+S*zoom/2-2*zoom;
+  const r=S*zoom*(.52+hsh(x,y,60)*.14);
+  const pal=[['#245c2a','#37803a','#5fae4e'],['#2a6330','#418f40','#72bf5a'],['#1f5226','#2f7835','#55a346']][Math.floor(hsh(x,y,61)*3)];
+  ctx.fillStyle='rgba(55,35,6,.32)';ctx.beginPath();ctx.ellipse(cx+r*.35,cy+r*.55,r*.95,r*.6,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#4a2f16';ctx.fillRect(cx-1.5*zoom,cy+r*.2,3*zoom,r*.55);
+  ctx.fillStyle=pal[0];ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=pal[1];ctx.beginPath();ctx.arc(cx-r*.18+sw*.4,cy-r*.22,r*.78,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=pal[2];ctx.beginPath();ctx.arc(cx-r*.3+sw*.7,cy-r*.4,r*.45,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.arc(cx-r*.4+sw*.8,cy-r*.5,r*.18,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(10,40,12,.35)';ctx.lineWidth=1.2*zoom;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+}
+function drawTrees(x0,y0,x1,y1){
+  for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y1+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++)
+    if(grid[y][x].type==='tree')drawTree(x,y);
+}
+function chopTree(x,y){
+  if(x<0||y<0||x>=W||y>=H||grid[y][x].type!=='tree')return false;
+  grid[y][x]={type:'ground'};
+  res.wood+=5;
+  const cx=(x+.5)*S,cy=(y+.5)*S,cols=['#2f6b2a','#4b9a3d','#6cbf55','#8a5a2b'];
+  for(let i=0;i<16;i++)parts.push({x:cx+(Math.random()-.5)*22,y:cy+(Math.random()-.5)*22,vx:(Math.random()-.5)*3.4,vy:-Math.random()*2.8-.4,life:40+Math.random()*28,c:cols[i%4],s:2+Math.random()*3,rot:Math.random()*6});
+  parts.push({txt:'+5 дерева',x:cx,y:cy-14,vx:0,vy:-.55,life:55});
+  return true;
+}
+function updateParts(){
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(!p.txt){p.vy+=.14;p.vx*=.985;p.rot+=.2;}});
+  parts=parts.filter(p=>--p.life>0);
+}
+function drawParts(){
+  parts.forEach(p=>{
+    const sx=(p.x-camX)*zoom,sy=(p.y-camY)*zoom;
+    if(p.txt){ctx.globalAlpha=Math.min(1,p.life/25);ctx.fillStyle='#fff6c8';ctx.strokeStyle='#3a2a08';ctx.lineWidth=3;ctx.font=`bold ${13*zoom}px Arial`;ctx.textAlign='center';ctx.strokeText(p.txt,sx,sy);ctx.fillText(p.txt,sx,sy);ctx.globalAlpha=1;ctx.lineWidth=1;return;}
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(p.rot);ctx.globalAlpha=Math.min(1,p.life/20);ctx.fillStyle=p.c;ctx.fillRect(-p.s*zoom/2,-p.s*zoom/2,p.s*zoom,p.s*zoom*.7);ctx.restore();
+  });
+  ctx.globalAlpha=1;
+}
+
+const needsPower=b=>b.type==='assembler'||b.type==='efurnace'||b.type==='lab'||(b.type==='miner'&&b.electric)||(b.type==='inserter'&&b.electric);
+function rebuildPower(){
+  const poles=buildings.filter(b=>b.type==='pole');
+  const par=poles.map((_,i)=>i);
+  const find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;};
+  powerLinks=[];
+  for(let i=0;i<poles.length;i++)for(let j=i+1;j<poles.length;j++){
+    if(Math.hypot(poles[i].x-poles[j].x,poles[i].y-poles[j].y)<=WIRE_RANGE){powerLinks.push([poles[i],poles[j]]);par[find(i)]=find(j);}
+  }
+  poles.forEach((p,i)=>{p.net=find(i);});
+  const cover=b=>{
+    const set=new Set();
+    poles.forEach(p=>{if(p.x+COVER_R>=b.x&&p.x-COVER_R<=b.x+b.w-1&&p.y+COVER_R>=b.y&&p.y-COVER_R<=b.y+b.h-1)set.add(p.net);});
+    return [...set];
+  };
+  const gens=new Set();
+  buildings.forEach(b=>{
+    if(b.type==='turbine'){b.pnets=cover(b);b.connected=b.pnets.length>0;b.pnets.forEach(n=>gens.add(n));}
+    else if(needsPower(b))b.pnets=cover(b);
+  });
+  buildings.forEach(b=>{if(needsPower(b))b.powered=b.pnets.some(n=>gens.has(n));});
+}
+function drawPoleSprite(cx,cy,alpha){
+  const h=30*zoom;
+  ctx.save();ctx.globalAlpha=alpha;ctx.lineCap='round';
+  ctx.strokeStyle='rgba(70,42,8,.35)';ctx.lineWidth=3*zoom;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+13*zoom,cy+7*zoom);ctx.stroke();
+  ctx.strokeStyle='#6b4a2b';ctx.lineWidth=4.5*zoom;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx,cy-h);ctx.stroke();
+  ctx.strokeStyle='#8a6038';ctx.lineWidth=3*zoom;ctx.beginPath();ctx.moveTo(cx-7*zoom,cy-h+4*zoom);ctx.lineTo(cx+7*zoom,cy-h+4*zoom);ctx.stroke();
+  ctx.fillStyle='#e0e0d6';ctx.beginPath();ctx.arc(cx-7*zoom,cy-h+3*zoom,2.2*zoom,0,Math.PI*2);ctx.arc(cx+7*zoom,cy-h+3*zoom,2.2*zoom,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function drawPoleGhost(x,y){
+  const r=COVER_R,sz=S*zoom;
+  const ok=canPlace('pole',x,y);
+  ctx.fillStyle=ok?'rgba(126,231,135,.14)':'rgba(255,90,90,.14)';
+  ctx.fillRect(((x-r)*S-camX)*zoom,((y-r)*S-camY)*zoom,(2*r+1)*sz,(2*r+1)*sz);
+  ctx.strokeStyle=ok?'rgba(126,231,135,.7)':'rgba(255,90,90,.7)';ctx.lineWidth=2*zoom;
+  ctx.strokeRect(((x-r)*S-camX)*zoom,((y-r)*S-camY)*zoom,(2*r+1)*sz,(2*r+1)*sz);
+  ctx.strokeStyle='rgba(60,36,16,.7)';ctx.lineWidth=1.4*zoom;
+  buildings.forEach(p=>{
+    if(p.type!=='pole'||Math.hypot(p.x-x,p.y-y)>WIRE_RANGE)return;
+    ctx.beginPath();ctx.moveTo(((x+.5)*S-camX)*zoom,((y+.5)*S-26-camY)*zoom);ctx.lineTo(((p.x+.5)*S-camX)*zoom,((p.y+.5)*S-26-camY)*zoom);ctx.stroke();
+  });
+  drawPoleSprite(((x+.5)*S-camX)*zoom,((y+.5)*S+10-camY)*zoom,.6);
+  ctx.lineWidth=1;
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#8a6a38';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const x0=Math.max(0,Math.floor(camX/S)),y0=Math.max(0,Math.floor(camY/S));
+  const x1=Math.min(W-1,Math.ceil((camX+canvas.width/zoom)/S)),y1=Math.min(H-1,Math.ceil((camY+canvas.height/zoom)/S));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)drawTerrain(x,y);
+  underground.forEach(u=>drawPipe(u,false,true));
+  const sz0=S*zoom;
+  buildings.forEach(b=>{
+    if(b.type==='ubelt'&&b.role==='in'&&b.partner){
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=12*zoom;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo((b.x*S-camX)*zoom+sz0/2,(b.y*S-camY)*zoom+sz0/2);ctx.lineTo((b.partner.x*S-camX)*zoom+sz0/2,(b.partner.y*S-camY)*zoom+sz0/2);ctx.stroke();
+      ctx.lineCap='butt';ctx.lineWidth=1;
+    }
+  });
+  buildings.forEach(b=>{
+    if(b.x+b.w<x0||b.x>x1||b.y+b.h<y0||b.y>y1)return;
+    if(b.type==='belt')drawBelt(b);
+    else if(b.type==='ubelt')drawUBelt(b);
+    else if(b.type==='pipe')drawPipe(b);
+    else if(b.type==='miner')drawMinerG(b,false);
+    else if(b.type==='furnace')drawFurnaceG(b,false);
+    else if(b.type==='efurnace')drawEFurnaceG(b,false);
+    else if(b.type==='assembler')drawAssemblerG(b,false);
+    else if(b.type==='boiler')drawBoilerG(b,false);
+    else if(b.type==='turbine')drawTurbineG(b,false);
+    else if(b.type==='pump')drawPumpG(b,false);
+    else if(b.type==='storage')drawStorageG(b,false);
+    else if(b.type==='splitter')drawSplitterCell(b);
+    else if(b.type==='inserter')drawInserter(b);
+    else if(b.type==='lab')drawLabG(b,false);
+  });
+  items.forEach(i=>{
+    const belt=beltAt(i.x,i.y);
+    if(belt&&belt.type==='ubelt'){
+      if(belt.role==='in'&&i.progress>0.5)return;
+      if(belt.role==='out'&&i.progress<0.5)return;
+    }
+    let px=(i.x*S-camX)*zoom+S*zoom/2,py=(i.y*S-camY)*zoom+S*zoom/2;
+    if(belt){const d=dirs[belt.dir],p=dirs[(belt.dir+1)%4],off=(i.lane?7:-7)*zoom;px+=p[0]*off+d[0]*(i.progress-.5)*S*zoom;py+=p[1]*off+d[1]*(i.progress-.5)*S*zoom;}
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(px+1.5*zoom,py+3.5*zoom,5*zoom,3*zoom,0,0,Math.PI*2);ctx.fill();
+    drawItemIcon(i.item,px,py,5.2*zoom);
+  });
+  drawTrees(x0,y0,x1,y1);
+  drawPoles();
+  drawParts();
+  drawGhost();
+  updateInfoPanel();
+}
+function updateCamera(){
+  const speed=14/zoom;
+  if(keys['w']||keys['ц'])camY-=speed;
+  if(keys['s']||keys['ы'])camY+=speed;
+  if(keys['a']||keys['ф'])camX-=speed;
+  if(keys['d']||keys['в'])camX+=speed;
+  camX=Math.max(0,Math.min(Math.max(0,W*S-canvas.width/zoom),camX));
+  camY=Math.max(0,Math.min(Math.max(0,H*S-canvas.height/zoom),camY));
+}
+function step(){
+  tick++;updateCamera();updateParts();
+  if(powerDirty){rebuildPower();powerDirty=false;}moveItems();updateSplitters();updateInserters();updateFluid();
+  if(tick%TPS===0)updateRates();
+  if(tick%15===0&&document.getElementById('researchPanel').style.display==='flex')refreshResearch();
+}
+let lastT=performance.now(),acc=0;
+function frame(now){
+  acc+=Math.min(250,now-lastT);lastT=now;
+  const dt=1000/TPS;
+  let n=0;
+  while(acc>=dt&&n<10){step();acc-=dt;n++;}
+  updateHUD();draw();
+  requestAnimationFrame(frame);
+}
+
+const SAVE_KEY='mini-factorio-save-v1';
+function saveNotice(text){document.getElementById('saveStatus').textContent=text;}
+function snapshot(){
+  const ids=new Map(buildings.map((b,i)=>[b,i]));
+  const bs=buildings.map(b=>{
+    const o={};
+    Object.keys(b).forEach(k=>{if(k!=='partner'&&k!=='parts')o[k]=b[k];});
+    if(b.partner)o.partnerId=ids.get(b.partner);
+    if(b.parts)o.partIds=b.parts.map(p=>ids.get(p));
+    return o;
+  });
+  return {format:'mini-factorio',version:1,savedAt:new Date().toISOString(),W,H,grid,buildings:bs,underground,items,res,lv,techProg,currentTech,tick,won,rot,tool,camX,camY,zoom};
+}
+function validateSave(d){
+  const fail=()=>{throw new Error('Неверный или несовместимый файл сохранения');};
+  if(!d||d.format!=='mini-factorio'||d.version!==1||d.W!==W||d.H!==H)fail();
+  const terrain=['ground','water','ironOre','copperOre','coal','tree'];
+  if(!Array.isArray(d.grid)||d.grid.length!==H||d.grid.some(r=>!Array.isArray(r)||r.length!==W||r.some(c=>!c||!terrain.includes(c.type))))fail();
+  if(!Array.isArray(d.buildings)||d.buildings.length>W*H||!Array.isArray(d.items)||!Array.isArray(d.underground))fail();
+  const used=new Set();
+  d.buildings.forEach(b=>{
+    if(!b||!Object.hasOwn(buildingNames,b.type)||![b.x,b.y,b.w,b.h].every(Number.isInteger)||b.w<1||b.h<1||b.w>3||b.h>3||b.x<0||b.y<0||b.x+b.w>W||b.y+b.h>H)fail();
+    for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){const k=y*W+x;if(used.has(k))fail();used.add(k);}
+    if(b.partnerId!==undefined&&(!Number.isInteger(b.partnerId)||!d.buildings[b.partnerId]||d.buildings[b.partnerId].type!=='ubelt'))fail();
+    if(b.partIds&&(!Array.isArray(b.partIds)||b.partIds.length!==2||b.partIds.some(i=>!Number.isInteger(i)||!d.buildings[i]||d.buildings[i].type!=='splitter')))fail();
+    if(b.recipe&&!Object.hasOwn(b.type==='assembler'?assemblerRecipes:furnaceRecipes,b.recipe))fail();
+  });
+  const cell=p=>p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.x<W&&p.y>=0&&p.y<H;
+  if(d.items.some(i=>!cell(i)||!Object.hasOwn(itemColors,i.item)||![0,1].includes(i.lane)||!Number.isFinite(i.progress)))fail();
+  if(d.underground.some(p=>!cell(p)||!Number.isFinite(p.amount)||p.amount<0||p.amount>10||![null,'water','steam'].includes(p.fluid)))fail();
+  if(d.res)Object.keys(res).forEach(k=>{if(d.res[k]===undefined)d.res[k]=0;});
+  if(!d.res||Object.keys(res).some(k=>!Number.isFinite(d.res[k])||d.res[k]<0))fail();
+  if(!d.lv||!d.techProg||Object.keys(d.lv).some(k=>!Object.hasOwn(techs,k)||!Number.isInteger(d.lv[k])||d.lv[k]<0)||Object.keys(d.techProg).some(k=>!Object.hasOwn(techs,k)||!Number.isFinite(d.techProg[k])||d.techProg[k]<0))fail();
+  if(d.currentTech!==null&&!Object.hasOwn(techs,d.currentTech))fail();
+  if(![d.camX,d.camY,d.zoom,d.tick].every(Number.isFinite)||d.zoom<.25||d.zoom>2.5)fail();
+  return d;
+}
+function restoreSave(data){
+  const d=validateSave(data);
+  const bs=d.buildings.map(o=>{
+    const b={};Object.keys(o).forEach(k=>{if(!['__proto__','constructor','prototype','partnerId','partIds','partner','parts'].includes(k))b[k]=o[k];});return b;
+  });
+  d.buildings.forEach((o,i)=>{if(o.partnerId!==undefined)bs[i].partner=bs[o.partnerId];if(o.partIds)bs[i].parts=o.partIds.map(j=>bs[j]);});
+  grid=d.grid;buildings=[];occ.clear();bs.forEach(addBuilding);
+  underground=d.underground;items=d.items;pipeDirty=true;powerDirty=true;
+  for(const k in res)res[k]=d.res[k];
+  lv=d.lv;techProg=d.techProg;currentTech=d.currentTech;
+  tick=Math.max(0,Math.floor(d.tick));won=false;
+  camX=d.camX;camY=d.camY;zoom=d.zoom;rot=Number.isInteger(d.rot)?((d.rot%4)+4)%4:0;
+  parts=[];hist=[];selected=null;mouseX=-1;mouseY=-1;dragging=false;
+  applyTechs();setTool(typeof d.tool==='string'&&toolUnlocked(d.tool)&&Array.from(document.querySelectorAll('.sbtn')).some(el=>el.dataset.tool===d.tool)?d.tool:'miner');
+  document.getElementById('recipePanel').style.display='none';
+  document.getElementById('researchPanel').style.display='none';
+  document.getElementById('goal').textContent='Цель: изучить все новые технологии';
+  updateHUD();updateRotInfo();checkWin();lastT=performance.now();acc=0;
+}
+function saveLocal(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot()));saveNotice('Сохранено '+new Date().toLocaleTimeString('ru-RU'));return true;}
+  catch(e){saveNotice('Не удалось сохранить в браузере — используй экспорт');return false;}
+}
+function loadLocal(){
+  try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;restoreSave(JSON.parse(raw));saveNotice('Сохранение загружено');return true;}
+  catch(e){saveNotice('Сохранение недоступно — можно загрузить JSON-файл');return false;}
+}
+document.getElementById('saveGame').onclick=saveLocal;
+document.getElementById('exportGame').onclick=()=>{
+  const blob=new Blob([JSON.stringify(snapshot())],{type:'application/json'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='factorio-save-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  saveNotice('Резервная копия выгружена');
+};
+document.getElementById('importGame').onclick=()=>document.getElementById('saveFile').click();
+document.getElementById('saveFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    if(f.size>20*1024*1024)throw new Error('Слишком большой файл');
+    const d=validateSave(JSON.parse(await f.text()));
+    if(!confirm('Загрузить сохранение из файла? Текущий прогресс будет заменён.'))return;
+    restoreSave(d);saveLocal();
+  }catch(err){alert('Не удалось загрузить: '+err.message);}
+  finally{e.target.value='';}
+};
+setInterval(saveLocal,15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLocal();});
+window.addEventListener('pagehide',saveLocal);
+
+resizeCanvas();
+startGame();
+loadLocal();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
