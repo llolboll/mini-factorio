@@ -27,13 +27,67 @@ function setTool(t){
   if(t===null||t===undefined){
     tool=null;
     document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));
+    setDeconstructCursor();
     return;
   }
-  if(!toolUnlocked(t))return;
+  if(t!=='deconstruct'&&!toolUnlocked(t))return;
   tool=t;
   document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+  setDeconstructCursor();
 }
 setTool('miner');
+
+// Режим сноса области
+let selActive=false;
+let selStartClient=null;
+let selStart=null;
+let selEnd=null;
+const selBox=document.getElementById('selBox');
+
+function setDeconstructCursor(){
+  canvas.classList.toggle('deconstruct',tool==='deconstruct');
+}
+
+function updateSelBox(clientX,clientY){
+  if(!selActive||!selStartClient)return;
+  const x=Math.min(selStartClient.x,clientX);
+  const y=Math.min(selStartClient.y,clientY);
+  const w=Math.abs(clientX-selStartClient.x);
+  const h=Math.abs(clientY-selStartClient.y);
+  selBox.style.left=x+'px';
+  selBox.style.top=y+'px';
+  selBox.style.width=w+'px';
+  selBox.style.height=h+'px';
+  selBox.style.display='block';
+}
+
+function beginAreaSelect(clientX,clientY){
+  selActive=true;
+  selStartClient={x:clientX,y:clientY};
+  selStart=screenToCell(clientX,clientY);
+  selEnd={...selStart};
+  updateSelBox(clientX,clientY);
+}
+
+function updateAreaSelect(clientX,clientY){
+  if(!selActive)return;
+  selEnd=screenToCell(clientX,clientY);
+  updateSelBox(clientX,clientY);
+}
+
+function deconstructArea(){
+  if(!selActive)return;
+  selActive=false;
+  selBox.style.display='none';
+  const x0=Math.min(selStart.x,selEnd.x);
+  const y0=Math.min(selStart.y,selEnd.y);
+  const x1=Math.max(selStart.x,selEnd.x);
+  const y1=Math.max(selStart.y,selEnd.y);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    if(x>=0&&y>=0&&x<W&&y<H)removeAt(x,y);
+  }
+  updateHUD();
+}
 
 function toolOfBuilding(b){
   switch(b.type){
@@ -90,19 +144,30 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
   if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
   if(e.button!==0)return;
+  if(tool==='deconstruct'){beginAreaSelect(e.clientX,e.clientY);return;}
   handleTap(e);
 });
 window.addEventListener('mousemove',e=>{
   if(e.target===canvas){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
   else{mouseX=-1;mouseY=-1;}
+  if(selActive)updateAreaSelect(e.clientX,e.clientY);
+});
+window.addEventListener('mouseup',e=>{
+  if(selActive){updateAreaSelect(e.clientX,e.clientY);deconstructArea();}
 });
 canvas.addEventListener('mouseleave',()=>{mouseX=-1;mouseY=-1;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
 canvas.addEventListener('touchstart',e=>{
   if(e.touches.length===1){
-    dragging=true;dragMoved=false;longPressed=false;
-    lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
     const t0=e.touches[0];
+    if(tool==='deconstruct'){
+      dragging=false;dragMoved=false;longPressed=false;
+      clearTimeout(longPressTimer);
+      beginAreaSelect(t0.clientX,t0.clientY);
+      return;
+    }
+    dragging=true;dragMoved=false;longPressed=false;
+    lastX=t0.clientX;lastY=t0.clientY;
     clearTimeout(longPressTimer);
     longPressTimer=setTimeout(()=>{
       if(dragging&&!dragMoved){const c=screenToCell(t0.clientX,t0.clientY);removeAt(c.x,c.y);longPressed=true;}
@@ -114,6 +179,10 @@ canvas.addEventListener('touchstart',e=>{
 },{passive:true});
 canvas.addEventListener('touchmove',e=>{
   e.preventDefault();
+  if(selActive){
+    if(e.touches.length===1)updateAreaSelect(e.touches[0].clientX,e.touches[0].clientY);
+    return;
+  }
   if(e.touches.length===1&&dragging){
     const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
     if(Math.abs(dx)>4||Math.abs(dy)>4){dragMoved=true;clearTimeout(longPressTimer);}
@@ -126,6 +195,11 @@ canvas.addEventListener('touchmove',e=>{
 },{passive:false});
 canvas.addEventListener('touchend',e=>{
   clearTimeout(longPressTimer);
+  if(selActive){
+    if(e.changedTouches.length){const t=e.changedTouches[0];updateAreaSelect(t.clientX,t.clientY);}
+    deconstructArea();
+    return;
+  }
   if(dragging&&!dragMoved&&!longPressed&&e.changedTouches.length){const t=e.changedTouches[0];const c=screenToCell(t.clientX,t.clientY);mouseX=c.x;mouseY=c.y;handleTap(t);}
   dragging=false;pinchDist=0;
 });
