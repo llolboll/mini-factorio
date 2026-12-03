@@ -25,6 +25,7 @@ function updateRates(){
 }
 const FREE_TOOLS=['deconstruct','copy','paste'];
 const AREA_TOOLS=['deconstruct','copy'];
+const isPlaceTool=()=>!!tool&&!AREA_TOOLS.includes(tool)&&tool!=='paste';
 function setTool(t){
   if(t===null||t===undefined){
     tool=null;
@@ -45,6 +46,13 @@ let selStartClient=null;
 let selStart=null;
 let selEnd=null;
 const selBox=document.getElementById('selBox');
+
+// Строительство и снос зажатием
+let paintActive=false;
+let eraseActive=false;
+let paintLast=null;
+let strokeBelts=new Set();
+let dragBuild=false;
 
 function setDeconstructCursor(){
   canvas.classList.toggle('deconstruct',AREA_TOOLS.includes(tool));
@@ -102,6 +110,50 @@ function finishArea(){
   else deconstructArea();
 }
 
+// Движение мыши/пальца с зажатой кнопкой: ставим или удаляем клетки по пути
+function paintTo(x,y){
+  if(!paintLast)return;
+  let cx=paintLast.x,cy=paintLast.y,guard=0;
+  while((cx!==x||cy!==y)&&guard++<400){
+    const dx=x-cx,dy=y-cy;
+    let sx=0,sy=0;
+    if(Math.abs(dx)>=Math.abs(dy))sx=Math.sign(dx);else sy=Math.sign(dy);
+    const nx=cx+sx,ny=cy+sy;
+    if(eraseActive){
+      removeAt(nx,ny);
+    }else if(paintActive){
+      if(tool==='belt'){
+        const di=dirs.findIndex(d=>d[0]===sx&&d[1]===sy);
+        if(di>=0){
+          rot=di;updateRotInfo();
+          const pb=buildingAt(cx,cy);
+          if(pb&&strokeBelts.has(pb))pb.dir=di;
+        }
+      }
+      const before=buildings.length;
+      placeAt(nx,ny,true);
+      if(tool==='belt'&&buildings.length>before){
+        const nb=buildingAt(nx,ny);
+        if(nb)strokeBelts.add(nb);
+      }
+    }
+    cx=nx;cy=ny;
+  }
+  paintLast={x,y};
+}
+
+function startPaint(cell,clientObj){
+  strokeBelts=new Set();
+  const before=buildings.length;
+  handleTap(clientObj);
+  if(tool==='belt'&&buildings.length>before){
+    const nb=buildingAt(cell.x,cell.y);
+    if(nb)strokeBelts.add(nb);
+  }
+  paintActive=true;
+  paintLast=cell;
+}
+
 function toolOfBuilding(b){
   switch(b.type){
     case 'miner':return b.electric?'electricMiner':'miner';
@@ -155,17 +207,28 @@ function screenToCell(clientX,clientY){
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
-  if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
+  if(e.button===2){
+    const c=screenToCell(e.clientX,e.clientY);
+    removeAt(c.x,c.y);
+    eraseActive=true;paintLast=c;
+    return;
+  }
   if(e.button!==0)return;
   if(AREA_TOOLS.includes(tool)){beginAreaSelect(e.clientX,e.clientY);return;}
+  if(isPlaceTool()){startPaint(screenToCell(e.clientX,e.clientY),e);return;}
   handleTap(e);
 });
 window.addEventListener('mousemove',e=>{
   if(e.target===canvas){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
   else{mouseX=-1;mouseY=-1;}
   if(selActive)updateAreaSelect(e.clientX,e.clientY);
+  if((paintActive||eraseActive)&&e.target===canvas){
+    const c=screenToCell(e.clientX,e.clientY);
+    paintTo(c.x,c.y);
+  }
 });
 window.addEventListener('mouseup',e=>{
+  paintActive=false;eraseActive=false;
   if(selActive){updateAreaSelect(e.clientX,e.clientY);finishArea();}
 });
 canvas.addEventListener('mouseleave',()=>{mouseX=-1;mouseY=-1;});
@@ -179,6 +242,14 @@ canvas.addEventListener('touchstart',e=>{
       beginAreaSelect(t0.clientX,t0.clientY);
       return;
     }
+    if(dragBuild&&isPlaceTool()){
+      dragging=false;dragMoved=false;longPressed=false;
+      clearTimeout(longPressTimer);
+      const c=screenToCell(t0.clientX,t0.clientY);
+      mouseX=c.x;mouseY=c.y;
+      startPaint(c,t0);
+      return;
+    }
     dragging=true;dragMoved=false;longPressed=false;
     lastX=t0.clientX;lastY=t0.clientY;
     clearTimeout(longPressTimer);
@@ -187,6 +258,7 @@ canvas.addEventListener('touchstart',e=>{
     },550);
   }else if(e.touches.length===2){
     clearTimeout(longPressTimer);
+    paintActive=false;
     dragging=false;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
   }
 },{passive:true});
@@ -194,6 +266,14 @@ canvas.addEventListener('touchmove',e=>{
   e.preventDefault();
   if(selActive){
     if(e.touches.length===1)updateAreaSelect(e.touches[0].clientX,e.touches[0].clientY);
+    return;
+  }
+  if(paintActive){
+    if(e.touches.length===1){
+      const c=screenToCell(e.touches[0].clientX,e.touches[0].clientY);
+      mouseX=c.x;mouseY=c.y;
+      paintTo(c.x,c.y);
+    }
     return;
   }
   if(e.touches.length===1&&dragging){
@@ -208,6 +288,7 @@ canvas.addEventListener('touchmove',e=>{
 },{passive:false});
 canvas.addEventListener('touchend',e=>{
   clearTimeout(longPressTimer);
+  if(paintActive){paintActive=false;return;}
   if(selActive){
     if(e.changedTouches.length){const t=e.changedTouches[0];updateAreaSelect(t.clientX,t.clientY);}
     finishArea();
@@ -217,13 +298,33 @@ canvas.addEventListener('touchend',e=>{
   dragging=false;pinchDist=0;
 });
 
+// Кнопка «строить зажатием» для сенсорных экранов (палец по умолчанию двигает камеру)
+(function(){
+  const touch=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+  const box=document.getElementById('controls');
+  if(!touch||!box)return;
+  const b=document.createElement('button');
+  b.id='dragBuildBtn';
+  const upd=()=>{b.textContent=dragBuild?'🖌 Зажатие: вкл':'🖌 Зажатие: выкл';};
+  b.onclick=()=>{dragBuild=!dragBuild;upd();};
+  upd();
+  box.appendChild(b);
+})();
+
 function handleTap(e){
   const cell=screenToCell(e.clientX,e.clientY),x=cell.x,y=cell.y;
   if(x<0||y<0||x>=W||y>=H)return;
   if(tool==='paste'){if(typeof pasteAt==='function')pasteAt(x,y);return;}
+  placeAt(x,y,false);
+}
+
+function placeAt(x,y,fromDrag){
+  if(x<0||y<0||x>=W||y>=H)return;
   const ex=buildingAt(x,y);
-  if(ex&&ex.type==='lab'){openResearch();return;}
-  if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
+  if(!fromDrag){
+    if(ex&&ex.type==='lab'){openResearch();return;}
+    if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
+  }
   if(!tool)return;
   if(!canPlace(tool,x,y))return;
   const tl=topLeft(tool,x,y);
