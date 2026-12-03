@@ -184,4 +184,8 @@
     requestAnimationFrame(frame);
   }
   frame();
+
+  const mm=document.createElement('script');
+  mm.src='src/minimap.js';
+  document.body.appendChild(mm);
 })();
