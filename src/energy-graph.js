@@ -53,9 +53,15 @@
     g.strokeStyle=color;g.lineWidth=2;g.lineJoin='round';g.stroke();
   }
 
+  function marker(x,y,color){
+    g.strokeStyle=color;g.lineWidth=3;g.lineCap='round';
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y);g.stroke();
+    g.lineCap='butt';
+  }
+
   function draw(){
     g.clearRect(0,0,CW,CH);
-    const padL=38,padR=12,padT=30,padB=22;
+    const padL=38,padR=12,padT=32,padB=22;
     const w=CW-padL-padR,h=CH-padT-padB;
     let top=20;
     for(const v of prod)if(v>top)top=v;
@@ -76,11 +82,12 @@
     line(cons,RED,'rgba(255,107,107,.12)',padL+w-(cons.length-1)*step,step,padT,h,max);
 
     const cp=prod.length?prod[prod.length-1]:0,cc=cons.length?cons[cons.length-1]:0;
-    g.font='bold 13px Arial';
-    g.textAlign='left';g.fillStyle=GREEN;
-    g.fillText('⚡ выработка '+Math.round(cp)+'/с',padL,18);
-    g.textAlign='right';g.fillStyle=RED;
-    g.fillText('потребление '+Math.round(cc)+'/с',CW-padR,18);
+    g.font='bold 12px Arial';g.fillStyle='#e8f1ff';
+    marker(padL-30,14,GREEN);
+    g.textAlign='left';
+    g.fillText('Выработка '+Math.round(cp)+'/с',padL-10,18);
+    marker(CW-padR-132,14,RED);
+    g.fillText('Потребление '+Math.round(cc)+'/с',CW-padR-112,18);
     g.font='11px Arial';g.fillStyle='#8fa8bd';
     g.textAlign='left';g.fillText('-60 с',padL,CH-6);
     g.textAlign='right';g.fillText('сейчас',CW-padR,CH-6);
