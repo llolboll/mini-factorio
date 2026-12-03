@@ -11,6 +11,28 @@
   });
   const toolIds=Object.keys(meta);
 
+  // Исправление зависания при завершении исследования: старая updateLocks (ui-base.js) падала на кнопках без подсказки .tip
+  // (слоты панели, кнопки копирования/вставки), ошибка обрывала игровой цикл.
+  updateLocks=function(){
+    document.querySelectorAll('.sbtn').forEach(b=>{
+      const t=b.dataset.tool;
+      if(!t)return;
+      const locked=!toolUnlocked(t);
+      b.classList.toggle('locked',locked);
+      const tip=b.querySelector('.tip');
+      if(tip){
+        if(!tip.dataset.n)tip.dataset.n=tip.textContent;
+        tip.textContent=tip.dataset.n+(locked?' 🔒 нужно исследование':'');
+      }
+    });
+  };
+  // Защита: если в одном кадре возникла ошибка, игра не останавливается навсегда, а выводит ошибку в консоль.
+  const _frame=frame;
+  frame=function(now){
+    try{_frame(now);}
+    catch(e){console.error(e);requestAnimationFrame(frame);}
+  };
+
   function defaults(){
     const l=[];
     for(let r=0;r<ROWS;r++){
