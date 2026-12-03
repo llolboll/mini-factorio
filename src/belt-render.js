@@ -1,6 +1,7 @@
 // Мини-Factorio — отрисовка конвейеров: кэш спрайтов и плавные повороты.
 // Переопределяет drawBelt из render.js. Должен загружаться после render.js.
 // Поворот — только визуальный, логика движения предметов (moveItems) не меняется.
+// Стрелок на ленте нет: направление видно по движущимся полосам и предметам.
 (function(){
   const P=4,K=2,PH=16,HALF=S/2,BS=(S+2*P)*K;
   const cache=new Map();
@@ -37,10 +38,6 @@
     return [c,g];
   }
 
-  function chevron(g){
-    g.beginPath();g.moveTo(-4,-7);g.lineTo(3,0);g.lineTo(-4,7);g.stroke();
-  }
-
   function straight(dir,ph){
     const pair=prepare(dir,0),c=pair[0],g=pair[1];
     const gr=g.createLinearGradient(0,-13,0,13);
@@ -54,8 +51,6 @@
     g.fillStyle='#6d747b';g.fillRect(-16,-16,32,3);g.fillRect(-16,13,32,3);
     g.fillStyle='#9aa3ab';g.fillRect(-16,-16,32,1);g.fillRect(-16,13,32,1);
     g.fillStyle='#14181b';g.fillRect(-16,-13,32,1.5);g.fillRect(-16,11.5,32,1.5);
-    g.strokeStyle='#f2c01e';g.lineWidth=2.6;g.lineJoin='miter';g.lineCap='butt';g.globalAlpha=.95;
-    for(let k=-1;k<=2;k++){g.save();g.translate(ph+k*16,0);chevron(g);g.restore();}
     return c;
   }
 
@@ -87,16 +82,6 @@
     g.lineWidth=1.5;g.strokeStyle='#14181b';
     g.beginPath();g.arc(cx,cy,28.5,A,B);g.stroke();
     g.beginPath();g.arc(cx,cy,3.5,A,B);g.stroke();
-    g.strokeStyle='#f2c01e';g.lineWidth=2.6;g.lineJoin='miter';g.lineCap='butt';g.globalAlpha=.95;
-    for(let k=0;k<=3;k++){
-      const th=t0+k;
-      if(th<A-.05||th>B+.05)continue;
-      g.save();
-      g.translate(cx+16*Math.cos(th),cy+16*Math.sin(th));
-      g.rotate(th+Math.PI/2);
-      chevron(g);
-      g.restore();
-    }
     return c;
   }
 
