@@ -130,6 +130,7 @@ canvas.dragging{cursor:grabbing}
   <button class="sbtn" data-tool="splitter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h9" stroke="#ffb347" stroke-width="3"/><rect x="10" y="10" width="6" height="12" rx="2" fill="#6b4a1f" stroke="#ffb347" stroke-width="1.5"/><path d="M16 12h5l4-4M16 20h5l4 4" stroke="#ffd166" stroke-width="3"/><path d="M22 6l4 2-2 4M22 26l4-2-2-4" stroke="#ffd166" stroke-width="2.5"/></svg><span class="tip">Разделитель</span></button>
   <button class="sbtn" data-tool="inserter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="12" height="6" rx="2" fill="#4a5258" stroke="#1b2229" stroke-width="1.5"/><path d="M10 22V14l9-7" stroke="#cfd5da" stroke-width="3.5"/><circle cx="10" cy="14" r="2.5" fill="#ffb347" stroke="#1b2229" stroke-width="1"/><path d="M19 7l5 2M19 7l2 5" stroke="#e8c24a" stroke-width="3"/></svg><span class="tip">Ручной манипулятор</span></button>
   <button class="sbtn" data-tool="electricInserter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="12" height="6" rx="2" fill="#264a63" stroke="#0d2233" stroke-width="1.5"/><path d="M10 22V14l9-7" stroke="#a8e6ff" stroke-width="3.5"/><circle cx="10" cy="14" r="2.5" fill="#7fd4ff" stroke="#0d2233" stroke-width="1"/><path d="M19 7l5 2M19 7l2 5" stroke="#7fd4ff" stroke-width="3"/><path d="M26 18l-4 6h3l-2 5 6-7h-3z" fill="#ffd166" stroke="#7a5a08" stroke-width="1"/></svg><span class="tip">Электрический манипулятор</span></button>
+  <button class="sbtn" data-tool="longInserter"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="22" width="12" height="6" rx="2" fill="#4a5258" stroke="#1b2229" stroke-width="1.5"/><path d="M10 22V12l14-8" stroke="#cfd5da" stroke-width="3.5"/><circle cx="10" cy="12" r="2.5" fill="#ffb347" stroke="#1b2229" stroke-width="1"/><path d="M24 4l6 2M24 4l2 6" stroke="#e8c24a" stroke-width="3"/></svg><span class="tip">Длинный манипулятор</span></button>
   <button class="sbtn" data-tool="pump"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="19" width="24" height="9" rx="3" fill="#3d86b3" stroke="#0e2a3d" stroke-width="1.5"/><path d="M16 3c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#7fd4ff" stroke="#0e5f8a" stroke-width="1.8"/><path d="M12.5 15a3.5 3.5 0 0 0 3 3.5" stroke="#fff" stroke-width="1.5" opacity=".8"/></svg><span class="tip">Насос</span></button>
   <button class="sbtn" data-tool="pipe"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12a4 4 0 0 1 4 4v14" stroke="#1b3a50" stroke-width="10"/><path d="M4 9h12a4 4 0 0 1 4 4v14" stroke="#4aa3d8" stroke-width="6"/><path d="M4 7.5h12" stroke="#bfe8ff" stroke-width="1.2" opacity=".7"/><rect x="2" y="5" width="4" height="8" rx="1.5" fill="#79858e"/><rect x="16" y="25" width="8" height="4" rx="1.5" fill="#79858e"/></svg><span class="tip">Труба</span></button>
   <button class="sbtn" data-tool="undergroundPipe"><svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h9" stroke="#1d3a50" stroke-width="8"/><path d="M3 10h9" stroke="#9a6be0" stroke-width="4.5"/><path d="M13 10h6" stroke="#9a6be0" stroke-width="2" stroke-dasharray="2 3"/><path d="M20 22h9" stroke="#1d3a50" stroke-width="8"/><path d="M20 22h9" stroke="#9a6be0" stroke-width="4.5"/><path d="M13 22h6" stroke="#9a6be0" stroke-width="2" stroke-dasharray="2 3"/><path d="M3 27h26" stroke="#6b5a3a" stroke-width="2" stroke-dasharray="3 3"/></svg><span class="tip">Подземная труба</span></button>
@@ -153,6 +154,7 @@ canvas.dragging{cursor:grabbing}
     <tr><td>⛏ Бур</td><td>1 ресурс/с</td></tr>
     <tr><td>➡ Конвейер</td><td>2 предм./с на полосу (4/с всего)</td></tr>
     <tr><td>🦾 Манипулятор</td><td>1/с · электрический 2/с (1 ⚡ за перенос)</td></tr>
+    <tr><td>🦾 Длинный манипулятор</td><td>1/с · переносит через 1 клетку</td></tr>
     <tr><td>🏭 Печь 2×2</td><td>1 руда → 1 пластина за 2 с (0.5/с)<br>топливо: 1 уголь = 4 плавки</td></tr>
     <tr><td>🔌 Эл. печь 3×3</td><td>1 пластина за 1 с (1/с), 4 ⚡/с<br>уголь не нужен</td></tr>
     <tr><td>⚙ Сборщик</td><td>всегда 2 ⚡/с<br>шестерня 2 с · провод 1 с · схема 2 с</td></tr>
@@ -213,6 +215,7 @@ canvas.dragging{cursor:grabbing}
 <script src="src/research.js"></script>
 <script src="src/info.js"></script>
 <script src="src/render.js"></script>
+<script src="src/long-inserter.js"></script>
 <script src="src/power.js"></script>
 <script src="src/main.js"></script>
 <script src="src/save.js"></script>
