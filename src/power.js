@@ -7,8 +7,18 @@ function rebuildPower(){
   const par=poles.map((_,i)=>i);
   const find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;};
   powerLinks=[];
+  const degree=poles.map(()=>0);
+  const pairs=[];
   for(let i=0;i<poles.length;i++)for(let j=i+1;j<poles.length;j++){
-    if(Math.hypot(poles[i].x-poles[j].x,poles[i].y-poles[j].y)<=WIRE_RANGE){powerLinks.push([poles[i],poles[j]]);par[find(i)]=find(j);}
+    const d=Math.hypot(poles[i].x-poles[j].x,poles[i].y-poles[j].y);
+    if(d<=WIRE_RANGE)pairs.push([i,j,d]);
+  }
+  pairs.sort((a,b)=>a[2]-b[2]);
+  for(const[i,j]of pairs){
+    if(degree[i]>=4||degree[j]>=4)continue;
+    powerLinks.push([poles[i],poles[j]]);
+    degree[i]++;degree[j]++;
+    par[find(i)]=find(j);
   }
   poles.forEach((p,i)=>{p.net=find(i);});
   const cover=b=>{
