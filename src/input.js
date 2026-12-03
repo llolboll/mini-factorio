@@ -1,5 +1,128 @@
-// Мини-Factorio: управление
-// TODO: перенести мышь, клавиатуру, тач, зум, поворот и handleTap.
-export function initInput(state, canvas) {
-  // Будет заполнено при переносе полного кода.
+// Мини-Factorio — input
+// Часть исходного кода mini-factorio-1.1.html, порядок загрузки важен.
+
+document.querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+function fmtRate(r){
+  if(Math.abs(r)<0.05)return '';
+  return (r>0?'+':'')+r.toFixed(1)+'/с';
+}
+function updateHUD(){
+  for(const k in res){
+    const el=document.getElementById(k);
+    if(el)el.textContent=Math.floor(res[k]);
+  }
+}
+function updateRates(){
+  hist.push({...res});
+  if(hist.length>11)hist.shift();
+  if(hist.length<2)return;
+  const span=hist.length-1;
+  for(const k in res){
+    const el=document.getElementById(k+'R');if(!el)continue;
+    const r=(res[k]-hist[0][k])/span;
+    el.textContent=fmtRate(r);el.className=r<0?'neg':'';
+  }
+}
+function setTool(t){if(!toolUnlocked(t))return;tool=t;document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));}
+setTool('miner');
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();keys[k]=true;
+  if((k==='r'||k==='к')&&!e.repeat)rotate();
+  if((k==='f'||k==='а')&&!e.repeat)toggleFullscreen();
+});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+function screenToCell(clientX,clientY){
+  const r=canvas.getBoundingClientRect();
+  const sx=(clientX-r.left)*(canvas.width/r.width);
+  const sy=(clientY-r.top)*(canvas.height/r.height);
+  return {x:Math.floor((sx/zoom+camX)/S),y:Math.floor((sy/zoom+camY)/S)};
+}
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('mousedown',e=>{
+  if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
+  if(e.button!==0)return;
+  dragging=true;dragMoved=false;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('dragging');
+});
+window.addEventListener('mousemove',e=>{
+  if(e.target===canvas||dragging){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
+  else{mouseX=-1;mouseY=-1;}
+  if(dragging){const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)>3||Math.abs(dy)>3)dragMoved=true;camX-=dx/zoom;camY-=dy/zoom;lastX=e.clientX;lastY=e.clientY;}
+});
+canvas.addEventListener('mouseleave',()=>{if(!dragging){mouseX=-1;mouseY=-1;}});
+window.addEventListener('mouseup',e=>{if(!dragging||e.button!==0)return;dragging=false;canvas.classList.remove('dragging');if(!dragMoved)handleTap(e);});
+canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
+canvas.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){
+    dragging=true;dragMoved=false;longPressed=false;
+    lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+    const t0=e.touches[0];
+    clearTimeout(longPressTimer);
+    longPressTimer=setTimeout(()=>{
+      if(dragging&&!dragMoved){const c=screenToCell(t0.clientX,t0.clientY);removeAt(c.x,c.y);longPressed=true;}
+    },550);
+  }else if(e.touches.length===2){
+    clearTimeout(longPressTimer);
+    dragging=false;pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  }
+},{passive:true});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
+    if(Math.abs(dx)>4||Math.abs(dy)>4){dragMoved=true;clearTimeout(longPressTimer);}
+    camX-=dx/zoom;camY-=dy/zoom;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+  }else if(e.touches.length===2){
+    const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(pinchDist>0){const factor=dist/pinchDist;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));}
+    pinchDist=dist;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  clearTimeout(longPressTimer);
+  if(dragging&&!dragMoved&&!longPressed&&e.changedTouches.length){const t=e.changedTouches[0];const c=screenToCell(t.clientX,t.clientY);mouseX=c.x;mouseY=c.y;handleTap(t);}
+  dragging=false;pinchDist=0;
+});
+
+function handleTap(e){
+  const cell=screenToCell(e.clientX,e.clientY),x=cell.x,y=cell.y;
+  if(x<0||y<0||x>=W||y>=H)return;
+  if(tool==='axe'){chopTree(x,y);return;}
+  const ex=buildingAt(x,y);
+  if(ex&&ex.type==='lab'){openResearch();return;}
+  if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
+  if(!canPlace(tool,x,y))return;
+  const tl=topLeft(tool,x,y);
+  if(tool==='undergroundPipe'){underground.push({x,y,fluid:null,amount:0});pipeDirty=true;return;}
+  if(tool==='miner'||tool==='electricMiner'){
+    const f=footprintInfo(tool,x,y);
+    let best='ironOre';for(const k of oreTypes)if(f.ore[k]>f.ore[best])best=k;
+    addBuilding({type:'miner',x:tl.x,y:tl.y,w:3,h:3,resource:best,timer:0,buffer:null,bufCount:0,electric:tool==='electricMiner',extra:0});
+  }
+  if(tool==='belt')addBuilding({type:'belt',x,y,dir:rot});
+  if(tool==='undergroundBelt'){
+    const p=findUPartner(x,y,rot);
+    const nb={type:'ubelt',x,y,dir:rot,role:p?'out':'in',partner:p||null};
+    if(p)p.partner=nb;
+    addBuilding(nb);
+  }
+  if(tool==='splitter'){
+    const c2=splitterSecondCell(x,y,rot);
+    const a={type:'splitter',x,y,dir:rot,buffer:null,side:0,parts:[]};
+    const b={type:'splitter',x:c2.x,y:c2.y,dir:rot,buffer:null,side:0,parts:[]};
+    a.parts=[a,b];b.parts=a.parts;
+    addBuilding(a);addBuilding(b);
+  }
+  if(tool==='inserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false});
+  if(tool==='electricInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:true});
+  if(tool==='pump')addBuilding({type:'pump',x,y,timer:0});
+  if(tool==='pipe')addBuilding({type:'pipe',x,y,fluid:null,amount:0});
+  if(tool==='boiler')addBuilding({type:'boiler',x:tl.x,y:tl.y,w:tl.w,h:tl.h,coal:0,fuel:0,timer:0,burn:0});
+  if(tool==='turbine')addBuilding({type:'turbine',x:tl.x,y:tl.y,w:3,h:3,timer:0,run:-999});
+  if(tool==='furnace')addBuilding({type:'furnace',x:tl.x,y:tl.y,w:2,h:2,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0,coal:0,fuel:0});
+  if(tool==='electricFurnace')addBuilding({type:'efurnace',x:tl.x,y:tl.y,w:3,h:3,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0});
+  if(tool==='assembler')addBuilding({type:'assembler',x:tl.x,y:tl.y,w:3,h:3,recipe:null,inputs:{},buffer:null,bufCount:0,timer:0});
+  if(tool==='storage')addBuilding({type:'storage',x,y,stored:{}});
+  if(tool==='pole'){addBuilding({type:'pole',x,y,w:1,h:1});res.wood-=1;updateHUD();}
+  if(tool==='lab')addBuilding({type:'lab',x:tl.x,y:tl.y,w:3,h:3,timer:0,packs:0,working:false});
 }
