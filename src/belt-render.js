@@ -1,9 +1,10 @@
 // Мини-Factorio — отрисовка конвейеров: кэш спрайтов и плавные повороты.
 // Переопределяет drawBelt из render.js. Должен загружаться после render.js.
 // Поворот — только визуальный, логика движения предметов (moveItems) не меняется.
-// Стрелок на ленте нет: направление видно по движущимся полосам и предметам.
+// Стрелки движутся очень медленно и только показывают направление; реальную скорость показывают предметы.
 (function(){
   const P=4,K=2,PH=16,HALF=S/2,BS=(S+2*P)*K;
+  const ARROW_TICKS=10;
   const cache=new Map();
 
   function feeds(f,dir){
@@ -22,6 +23,7 @@
     return 0;
   }
 
+  // Фон тайла не заливается: вне ленты спрайт прозрачен и видна земля под конвейером.
   function prepare(dir,s){
     const c=document.createElement('canvas');
     c.width=c.height=BS;
@@ -33,9 +35,11 @@
     g.beginPath();g.rect(-HALF,-HALF,S,S);g.clip();
     g.rotate(dir*Math.PI/2);
     if(s<0)g.scale(1,-1);
-    g.fillStyle='#1b1f22';
-    g.fillRect(-HALF,-HALF,S,S);
     return [c,g];
+  }
+
+  function chevron(g){
+    g.beginPath();g.moveTo(-4,-7);g.lineTo(3,0);g.lineTo(-4,7);g.stroke();
   }
 
   function straight(dir,ph){
@@ -51,6 +55,8 @@
     g.fillStyle='#6d747b';g.fillRect(-16,-16,32,3);g.fillRect(-16,13,32,3);
     g.fillStyle='#9aa3ab';g.fillRect(-16,-16,32,1);g.fillRect(-16,13,32,1);
     g.fillStyle='#14181b';g.fillRect(-16,-13,32,1.5);g.fillRect(-16,11.5,32,1.5);
+    g.strokeStyle='#f2c01e';g.lineWidth=2.6;g.lineJoin='miter';g.lineCap='butt';g.globalAlpha=.95;
+    for(let k=-1;k<=2;k++){g.save();g.translate(ph+k*16,0);chevron(g);g.restore();}
     return c;
   }
 
@@ -82,6 +88,16 @@
     g.lineWidth=1.5;g.strokeStyle='#14181b';
     g.beginPath();g.arc(cx,cy,28.5,A,B);g.stroke();
     g.beginPath();g.arc(cx,cy,3.5,A,B);g.stroke();
+    g.strokeStyle='#f2c01e';g.lineWidth=2.6;g.lineJoin='miter';g.lineCap='butt';g.globalAlpha=.95;
+    for(let k=0;k<=3;k++){
+      const th=t0+k;
+      if(th<A-.05||th>B+.05)continue;
+      g.save();
+      g.translate(cx+16*Math.cos(th),cy+16*Math.sin(th));
+      g.rotate(th+Math.PI/2);
+      chevron(g);
+      g.restore();
+    }
     return c;
   }
 
@@ -94,7 +110,7 @@
 
   drawBelt=function(b,ghost=false){
     const sz=S*zoom,px=(b.x*S-camX)*zoom,py=(b.y*S-camY)*zoom;
-    const ph=Math.floor((tick*BELT_STEP*beltMult*S)%PH);
+    const ph=Math.floor(tick/ARROW_TICKS)%PH;
     const spr=sprite(beltCurve(b),b.dir,ph);
     const L=Math.round(px),T=Math.round(py),R=Math.round(px+sz),Bt=Math.round(py+sz),pp=Math.round(P*zoom);
     ctx.globalAlpha=ghost?.55:1;
