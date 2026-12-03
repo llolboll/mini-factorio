@@ -47,7 +47,6 @@ function draw(){
   drawTrees(x0,y0,x1,y1);
   drawPoles();
   drawParts();
-  drawGhost();
   updateInfoPanel();
 }
 function updateCamera(){

@@ -42,15 +42,12 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
   if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
   if(e.button!==0)return;
-  dragging=true;dragMoved=false;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('dragging');
+  handleTap(e);
 });
 window.addEventListener('mousemove',e=>{
-  if(e.target===canvas||dragging){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
-  else{mouseX=-1;mouseY=-1;}
-  if(dragging){const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)>3||Math.abs(dy)>3)dragMoved=true;camX-=dx/zoom;camY-=dy/zoom;lastX=e.clientX;lastY=e.clientY;}
+  const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;
 });
-canvas.addEventListener('mouseleave',()=>{if(!dragging){mouseX=-1;mouseY=-1;}});
-window.addEventListener('mouseup',e=>{if(!dragging||e.button!==0)return;dragging=false;canvas.classList.remove('dragging');if(!dragMoved)handleTap(e);});
+canvas.addEventListener('mouseleave',()=>{mouseX=-1;mouseY=-1;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
 canvas.addEventListener('touchstart',e=>{
   if(e.touches.length===1){
@@ -71,7 +68,7 @@ canvas.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&dragging){
     const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
     if(Math.abs(dx)>4||Math.abs(dy)>4){dragMoved=true;clearTimeout(longPressTimer);}
-    camX-=dx/zoom;camY-=dy/zoom;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
+    camX-=dx/zoom;camY-=dy/zoom;lastX=e.clientX;lastY=e.clientY;
   }else if(e.touches.length===2){
     const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
     if(pinchDist>0){const factor=dist/pinchDist;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));}
@@ -87,7 +84,6 @@ canvas.addEventListener('touchend',e=>{
 function handleTap(e){
   const cell=screenToCell(e.clientX,e.clientY),x=cell.x,y=cell.y;
   if(x<0||y<0||x>=W||y>=H)return;
-  if(tool==='axe'){chopTree(x,y);return;}
   const ex=buildingAt(x,y);
   if(ex&&ex.type==='lab'){openResearch();return;}
   if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
@@ -115,6 +111,7 @@ function handleTap(e){
   }
   if(tool==='inserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false});
   if(tool==='electricInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:true});
+  if(tool==='longInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false,long:true});
   if(tool==='pump')addBuilding({type:'pump',x,y,timer:0});
   if(tool==='pipe')addBuilding({type:'pipe',x,y,fluid:null,amount:0});
   if(tool==='boiler')addBuilding({type:'boiler',x:tl.x,y:tl.y,w:tl.w,h:tl.h,coal:0,fuel:0,timer:0,burn:0});
