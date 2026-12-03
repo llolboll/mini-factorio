@@ -1,7 +1,7 @@
 // Мини-Factorio — патч 03: нефть, нефтепереработка, синяя наука и синие технологии
 // Подключается в mini-factorio-1.1.03.html ПОСЛЕ всех основных скриптов и ПЕРЕД hotbar.js.
-// Не меняет старые файлы: добавляет нефть на карту, нефтекачалку, нефтезавод, серу, пластик,
-// синюю науку и цепочку технологий на синей науке (по мотивам Factorio).
+// Лаборатория принимает синюю науку манипулятором (bpacks) и тратит её вместе с красной и зелёной для технологий с chem:true.
+// Сама «Химическая наука» исследуется только на красной и зелёной науке (иначе синюю науку не получить).
 (function(){
 'use strict';
 
@@ -47,9 +47,9 @@ assemblerRecipes.blueScience={name:'Синяя наука',input:{sulfur:1,plast
 recipeLocked.blueScience='chemicalScience';
 assemblerRecipes.advCircuit={name:'Продвинутая схема',input:{circuit:2,plastic:2,wire:4},output:{advCircuit:1},time:360};
 recipeLocked.advCircuit='advancedElectronics';
-techs.chemicalScience={name:'Химическая наука',icon:'oil',col:5,row:3,green:true,chem:true,need:['logisticScience'],cost:()=>40,
+techs.chemicalScience={name:'Химическая наука',icon:'oil',col:5,row:3,green:true,need:['logisticScience'],cost:()=>40,
   effect:()=>'открывает нефтепереработку и синюю науку',
-  desc:'Нефтекачалка, нефтезавод, сера, пластик и синяя наука.'};
+  desc:'Нефтекачалка, нефтезавод, сера, пластик и синяя наука. Исследуется на красной и зелёной науке.'};
 techs.advancedElectronics={name:'Продвинутая электроника',icon:'oil',col:6,row:2,green:true,chem:true,need:['chemicalScience'],cost:()=>80,
   effect:()=>'открывает продвинутую схему в сборщике',
   desc:'Продвинутая схема: 2 электронные схемы + 2 пластика + 4 провода. Нужна для синих улучшений.'};
@@ -117,12 +117,26 @@ addBuilding=function(b){
   return _addBuilding(b);
 };
 
+// ——— лаборатория принимает синюю науку ———
+const _machineAccept=machineAccept;
+machineAccept=function(b,item){
+  if(b.type==='lab'&&item==='blueScience')return (b.bpacks||0)<5;
+  return _machineAccept(b,item);
+};
+const _machineInsert=machineInsert;
+machineInsert=function(b,item){
+  if(b.type==='lab'&&item==='blueScience'){b.bpacks=(b.bpacks||0)+1;return true;}
+  return _machineInsert(b,item);
+};
+
 // ——— жидкости и производство ———
 const _updateFluid=updateFluid;
 updateFluid=function(){
+  const before=new Map();
+  buildings.forEach(b=>{if(b.type==='lab')before.set(b,b.packs||0);});
   const gate=[];
   buildings.forEach(b=>{
-    if(b.type==='lab'&&currentTech&&techs[currentTech].chem&&res.blueScience<1&&b.packs>0){
+    if(b.type==='lab'&&currentTech&&techs[currentTech].chem&&(b.bpacks||0)<1&&b.packs>0){
       gate.push([b,b.packs]);b.packs=0;
     }
   });
@@ -130,6 +144,10 @@ updateFluid=function(){
   finally{gate.forEach(([b,p])=>{b.packs=p;});}
   const oilNeed=lvl('oilEfficiency')>=1?1:2;
   buildings.forEach(b=>{
+    if(b.type==='lab'&&currentTech&&techs[currentTech]&&techs[currentTech].chem){
+      const was=before.get(b)||0;
+      if((b.packs||0)<was&&(b.bpacks||0)>0)b.bpacks--;
+    }
     if(b.type==='pumpjack'){
       b.timer++;
       if(b.timer>=PUMP_TIME){
@@ -154,15 +172,6 @@ updateFluid=function(){
       }
     }
   });
-};
-const _addResearch=addResearch;
-addResearch=function(n){
-  const t=currentTech&&techs[currentTech];
-  if(t&&t.chem){
-    if(res.blueScience<1)return;
-    res.blueScience--;
-  }
-  _addResearch(n);
 };
 
 // ——— эффекты синих технологий ———
