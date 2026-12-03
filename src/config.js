@@ -1,7 +1,7 @@
 // Мини-Factorio — конфигурация и рецепты
 // Извлечено из mini-factorio-1.1.html без изменения значений.
-
-const W=100,H=120,S=32,UB_RANGE=5,TPS=60;
+// W и H — предел мира в клетках. Карта генерируется кусками по мере движения камеры (см. map.js), игрок начинает в центре.
+const W=65536,H=65536,S=32,UB_RANGE=5,TPS=60;
 const MINER_POWER=3,LAB_POWER=2,LAB_TIME=180;
 const furnaceRecipes={
   ironPlate:{name:'Железная пластина',input:{ironOre:1},output:{ironPlate:1},time:120},

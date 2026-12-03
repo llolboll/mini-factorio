@@ -107,6 +107,7 @@
     return !!k&&toolUnlocked(k);
   }
   function evaluate(ox,oy){
+    ensureArea(ox-1,oy-1,ox+clip.w+1,oy+clip.h+1);
     let wood=res.wood;
     const ok=[];
     for(const e of clip.entries){

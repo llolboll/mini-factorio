@@ -2,20 +2,28 @@
 // Переопределяет drawTerrain из render.js. Должен загружаться после render.js.
 // Вода анимирована, поэтому она не кэшируется и рисуется исходной функцией.
 // Если тип клетки изменился (срубили дерево, новая карта, загрузка), клетка перерисовывается сама.
+// Мир большой, поэтому число чанков ограничено (CAP): самые давно не используемые удаляются, и при возвращении рисуются заново.
 (function(){
-  const CT=16,CS=CT*S;
+  const CT=16,CS=CT*S,CAP=180;
   const chunks=new Map();
+  let seq=0;
   const baseDraw=drawTerrain;
 
   function chunkAt(cx,cy){
-    const key=cy*1000+cx;
+    const key=cy*8192+cx;
     let c=chunks.get(key);
     if(!c){
+      if(chunks.size>=CAP){
+        let ok=null,ou=Infinity;
+        chunks.forEach((v,k)=>{if(v.u<ou){ou=v.u;ok=k;}});
+        if(ok!==null)chunks.delete(ok);
+      }
       const cv=document.createElement('canvas');
       cv.width=cv.height=CS;
-      c={cv,g:cv.getContext('2d'),t:new Array(CT*CT)};
+      c={cv,g:cv.getContext('2d'),t:new Array(CT*CT),u:0};
       chunks.set(key,c);
     }
+    c.u=++seq;
     return c;
   }
 

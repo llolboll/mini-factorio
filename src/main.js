@@ -2,6 +2,7 @@
 // Часть исходного кода mini-factorio-1.1.html, порядок загрузки важен.
 
 function draw(){
+  ensureView();
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle='#8a6a38';ctx.fillRect(0,0,canvas.width,canvas.height);
   const x0=Math.max(0,Math.floor(camX/S)),y0=Math.max(0,Math.floor(camY/S));
