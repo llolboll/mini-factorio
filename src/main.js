@@ -73,5 +73,6 @@ function frame(now){
   let n=0;
   while(acc>=dt&&n<10){step();acc-=dt;n++;}
   updateHUD();draw();
+  if(typeof fpsFrame==='function')fpsFrame(now);
   requestAnimationFrame(frame);
 }
