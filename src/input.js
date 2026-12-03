@@ -23,6 +23,8 @@ function updateRates(){
     el.textContent=fmtRate(r);el.className=r<0?'neg':'';
   }
 }
+const FREE_TOOLS=['deconstruct','copy','paste'];
+const AREA_TOOLS=['deconstruct','copy'];
 function setTool(t){
   if(t===null||t===undefined){
     tool=null;
@@ -30,14 +32,14 @@ function setTool(t){
     setDeconstructCursor();
     return;
   }
-  if(t!=='deconstruct'&&!toolUnlocked(t))return;
+  if(!FREE_TOOLS.includes(t)&&!toolUnlocked(t))return;
   tool=t;
   document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
   setDeconstructCursor();
 }
 setTool('miner');
 
-// Режим сноса области
+// Режимы области: снос и копирование
 let selActive=false;
 let selStartClient=null;
 let selStart=null;
@@ -45,7 +47,7 @@ let selEnd=null;
 const selBox=document.getElementById('selBox');
 
 function setDeconstructCursor(){
-  canvas.classList.toggle('deconstruct',tool==='deconstruct');
+  canvas.classList.toggle('deconstruct',AREA_TOOLS.includes(tool));
 }
 
 function updateSelBox(clientX,clientY){
@@ -63,6 +65,7 @@ function updateSelBox(clientX,clientY){
 
 function beginAreaSelect(clientX,clientY){
   selActive=true;
+  selBox.classList.toggle('copy',tool==='copy');
   selStartClient={x:clientX,y:clientY};
   selStart=screenToCell(clientX,clientY);
   selEnd={...selStart};
@@ -75,18 +78,28 @@ function updateAreaSelect(clientX,clientY){
   updateSelBox(clientX,clientY);
 }
 
-function deconstructArea(){
-  if(!selActive)return;
+function takeSelection(){
+  if(!selActive)return null;
   selActive=false;
   selBox.style.display='none';
-  const x0=Math.min(selStart.x,selEnd.x);
-  const y0=Math.min(selStart.y,selEnd.y);
-  const x1=Math.max(selStart.x,selEnd.x);
-  const y1=Math.max(selStart.y,selEnd.y);
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    if(x>=0&&y>=0&&x<W&&y<H)removeAt(x,y);
-  }
+  return {
+    x0:Math.max(0,Math.min(selStart.x,selEnd.x)),
+    y0:Math.max(0,Math.min(selStart.y,selEnd.y)),
+    x1:Math.min(W-1,Math.max(selStart.x,selEnd.x)),
+    y1:Math.min(H-1,Math.max(selStart.y,selEnd.y))
+  };
+}
+
+function deconstructArea(){
+  const r=takeSelection();
+  if(!r)return;
+  for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)removeAt(x,y);
   updateHUD();
+}
+
+function finishArea(){
+  if(tool==='copy'&&typeof copyArea==='function')copyArea();
+  else deconstructArea();
 }
 
 function toolOfBuilding(b){
@@ -144,7 +157,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
   if(e.button===2){const c=screenToCell(e.clientX,e.clientY);removeAt(c.x,c.y);return;}
   if(e.button!==0)return;
-  if(tool==='deconstruct'){beginAreaSelect(e.clientX,e.clientY);return;}
+  if(AREA_TOOLS.includes(tool)){beginAreaSelect(e.clientX,e.clientY);return;}
   handleTap(e);
 });
 window.addEventListener('mousemove',e=>{
@@ -153,14 +166,14 @@ window.addEventListener('mousemove',e=>{
   if(selActive)updateAreaSelect(e.clientX,e.clientY);
 });
 window.addEventListener('mouseup',e=>{
-  if(selActive){updateAreaSelect(e.clientX,e.clientY);deconstructArea();}
+  if(selActive){updateAreaSelect(e.clientX,e.clientY);finishArea();}
 });
 canvas.addEventListener('mouseleave',()=>{mouseX=-1;mouseY=-1;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
 canvas.addEventListener('touchstart',e=>{
   if(e.touches.length===1){
     const t0=e.touches[0];
-    if(tool==='deconstruct'){
+    if(AREA_TOOLS.includes(tool)){
       dragging=false;dragMoved=false;longPressed=false;
       clearTimeout(longPressTimer);
       beginAreaSelect(t0.clientX,t0.clientY);
@@ -197,7 +210,7 @@ canvas.addEventListener('touchend',e=>{
   clearTimeout(longPressTimer);
   if(selActive){
     if(e.changedTouches.length){const t=e.changedTouches[0];updateAreaSelect(t.clientX,t.clientY);}
-    deconstructArea();
+    finishArea();
     return;
   }
   if(dragging&&!dragMoved&&!longPressed&&e.changedTouches.length){const t=e.changedTouches[0];const c=screenToCell(t.clientX,t.clientY);mouseX=c.x;mouseY=c.y;handleTap(t);}
@@ -207,6 +220,7 @@ canvas.addEventListener('touchend',e=>{
 function handleTap(e){
   const cell=screenToCell(e.clientX,e.clientY),x=cell.x,y=cell.y;
   if(x<0||y<0||x>=W||y>=H)return;
+  if(tool==='paste'){if(typeof pasteAt==='function')pasteAt(x,y);return;}
   const ex=buildingAt(x,y);
   if(ex&&ex.type==='lab'){openResearch();return;}
   if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}

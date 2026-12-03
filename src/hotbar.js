@@ -168,4 +168,8 @@
     const t=layout[e.shiftKey?1:0][c];
     if(t)setTool(t);
   });
+
+  const cp=document.createElement('script');
+  cp.src='src/copy-paste.js';
+  document.body.appendChild(cp);
 })();
