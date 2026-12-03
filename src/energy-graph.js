@@ -1,6 +1,7 @@
 // Мини-Factorio — минутный график выработки и потребления энергии
 // res.power — накопленный запас. Внутри шага игры рост запаса = выработка, убыль = потребление.
 // Изменения вне шага (новая игра, загрузка сохранения) не учитываются.
+// График стоит НИЖЕ мини-карты (если она показана) и той же ширины; в верхней панели есть счётчик «Макс. выработка».
 // Должен загружаться после main.js и до save.js.
 (function(){
   const POINTS=60,CW=340,CH=150;
@@ -25,17 +26,39 @@
   const cv=document.createElement('canvas');
   cv.id='energyGraph';
   cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);
-  cv.style.cssText='position:fixed;left:auto;right:8px;top:72px;bottom:auto;width:min('+CW+'px,60vw);height:auto;aspect-ratio:'+CW+'/'+CH+';z-index:9;pointer-events:none;border-radius:10px;background:rgba(10,20,30,.72);box-shadow:0 2px 10px rgba(0,0,0,.35)';
+  cv.style.cssText='position:fixed;left:auto;right:8px;top:72px;bottom:auto;width:min(300px,46vw);height:auto;aspect-ratio:'+CW+'/'+CH+';z-index:9;pointer-events:none;border-radius:10px;background:rgba(10,20,30,.72);box-shadow:0 2px 10px rgba(0,0,0,.35)';
   document.body.appendChild(cv);
   const g=cv.getContext('2d');
   g.scale(DPR,DPR);
 
   function place(){
     const tb=document.getElementById('topbar');
-    cv.style.top=((tb?tb.offsetHeight:48)+16)+'px';
+    const mm=document.getElementById('minimap');
+    let top=(tb?tb.offsetHeight:48)+16;
+    if(mm&&mm.style.display!=='none')top=Math.round(mm.getBoundingClientRect().bottom)+8;
+    cv.style.top=top+'px';
   }
   window.addEventListener('resize',place);
+  window.addEventListener('mm-layout',place);
   document.addEventListener('fullscreenchange',()=>setTimeout(place,150));
+
+  // Счётчик «Макс. выработка»: сколько энергии в секунду можно получить от подключённых к сети турбин (при полном паре).
+  const hud=document.getElementById('hud');
+  let maxEl=null;
+  if(hud){
+    const d=document.createElement('div');
+    d.className='res';
+    d.title='Максимальная выработка: турбины, подключённые к столбам, × 20 энергии/с';
+    d.innerHTML='🏭 Макс. выработка <b id="maxPower">0</b><small>/с</small>';
+    hud.appendChild(d);
+    maxEl=d.querySelector('b');
+  }
+  function updateMax(){
+    if(!maxEl)return;
+    let n=0;
+    for(const b of buildings)if(b.type==='turbine'&&b.connected)n++;
+    maxEl.textContent=n*TURBINE_POWER;
+  }
 
   const GREEN='#7ee787',RED='#ff6b6b';
 
@@ -101,6 +124,7 @@
     if(prod.length>POINTS)prod.shift();
     if(cons.length>POINTS)cons.shift();
     place();
+    updateMax();
     draw();
   }
 
@@ -112,5 +136,6 @@
   };
 
   place();
+  updateMax();
   draw();
 })();
