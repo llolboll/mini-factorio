@@ -40,7 +40,8 @@ function draw(){
       if(belt.role==='out'&&i.progress<0.5)return;
     }
     let px=(i.x*S-camX)*zoom+S*zoom/2,py=(i.y*S-camY)*zoom+S*zoom/2;
-    if(belt){const d=dirs[belt.dir],p=dirs[(belt.dir+1)%4],off=(i.lane?7:-7)*zoom;px+=p[0]*off+d[0]*(i.progress-.5)*S*zoom;py+=p[1]*off+d[1]*(i.progress-.5)*S*zoom;}
+    if(belt){const q=beltItemPos(i,belt);px=q[0];py=q[1];}
+    if(px<-20||py<-20||px>canvas.width+20||py>canvas.height+20)return;
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(px+1.5*zoom,py+3.5*zoom,5*zoom,3*zoom,0,0,Math.PI*2);ctx.fill();
     drawItemIcon(i.item,px,py,5.2*zoom);
   });
