@@ -25,6 +25,8 @@ const techs={
     effect:l=>'открывает разделитель и подземный конвейер',desc:'Умные развязки для конвейеров.'},
   electricInserter:{name:'Электрические манипуляторы',icon:'electricInserter',col:0,row:3,need:[],cost:l=>20,
     effect:l=>'открывает электрический манипулятор (2 предм./с)',desc:'Быстрые манипуляторы на электричестве.'},
+  longInserter:{name:'Длинные манипуляторы',icon:'longInserter',col:0,row:5,need:[],cost:l=>25,
+    effect:l=>'открывает длинный манипулятор: перенос через 1 клетку',desc:'Длинный манипулятор берёт и кладёт предметы через одну клетку.'},
   undergroundPipe:{name:'Подземные трубы',icon:'undergroundPipe',col:1,row:2,need:['logistics'],cost:l=>15,
     effect:l=>'открывает подземную трубу',desc:'Трубы можно прокладывать под зданиями.'},
   electricFurnace:{name:'Электропечь',icon:'electricFurnace',col:1,row:3,need:['electricInserter'],cost:l=>30,
@@ -49,4 +51,4 @@ const techs={
     effect:l=>'максимум энергии 2000',desc:'Больше аккумуляторов в сети.'}
 };
 const recipeLocked={beltPart:'logisticScience',inserterPart:'logisticScience',greenScience:'logisticScience'};
-const toolTech={electricInserter:'electricInserter',electricFurnace:'electricFurnace',electricMiner:'electricMiner',splitter:'logistics',undergroundBelt:'logistics',undergroundPipe:'undergroundPipe'};
+const toolTech={electricInserter:'electricInserter',longInserter:'longInserter',electricFurnace:'electricFurnace',electricMiner:'electricMiner',splitter:'logistics',undergroundBelt:'logistics',undergroundPipe:'undergroundPipe'};

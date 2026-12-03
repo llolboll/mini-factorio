@@ -51,13 +51,14 @@ function updateSplitters(){
 }
 function updateInserters(){
   buildings.filter(b=>b.type==='inserter').forEach(ins=>{
+    const long=!!ins.long;
     const speed=(ins.electric?15:30)/inserterMult;
     ins.timer++;
     if(ins.timer<speed)return;
     if(ins.electric&&!ins.held&&(!ins.powered||res.power<1))return;
     const back=(ins.dir+2)%4;
-    const [sx,sy]=dirs[back],source=buildingAt(ins.x+sx,ins.y+sy);
-    const [tx,ty]=dirs[ins.dir],target=buildingAt(ins.x+tx,ins.y+ty);
+    const [sx,sy]=dirs[back],source=buildingAt(ins.x+sx*(long?2:1),ins.y+sy*(long?2:1));
+    const [tx,ty]=dirs[ins.dir],target=buildingAt(ins.x+tx*(long?2:1),ins.y+ty*(long?2:1));
     if(!ins.held){
       if(isBeltLike(source)){const item=takeFromBelt(source);if(item){ins.held=item;ins.timer=0;if(ins.electric)res.power-=powerUse;}}
       else if(source&&machineOutput(source)){ins.held=machineTake(source);ins.timer=0;if(ins.electric)res.power-=powerUse;}
