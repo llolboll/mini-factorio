@@ -23,12 +23,60 @@ function updateRates(){
     el.textContent=fmtRate(r);el.className=r<0?'neg':'';
   }
 }
-function setTool(t){if(!toolUnlocked(t))return;tool=t;document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));}
+function setTool(t){
+  if(t===null||t===undefined){
+    tool=null;
+    document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));
+    return;
+  }
+  if(!toolUnlocked(t))return;
+  tool=t;
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+}
 setTool('miner');
+
+function toolOfBuilding(b){
+  switch(b.type){
+    case 'miner':return b.electric?'electricMiner':'miner';
+    case 'belt':return 'belt';
+    case 'ubelt':return 'undergroundBelt';
+    case 'splitter':return 'splitter';
+    case 'inserter':return b.long?'longInserter':(b.electric?'electricInserter':'inserter');
+    case 'pump':return 'pump';
+    case 'pipe':return 'pipe';
+    case 'boiler':return 'boiler';
+    case 'turbine':return 'turbine';
+    case 'furnace':return 'furnace';
+    case 'efurnace':return 'electricFurnace';
+    case 'assembler':return 'assembler';
+    case 'storage':return 'storage';
+    case 'pole':return 'pole';
+    case 'lab':return 'lab';
+  }
+  return null;
+}
+function pressQ(){
+  if(tool){setTool(null);return;}
+  if(mouseX<0||mouseY<0||mouseX>=W||mouseY>=H)return;
+  const b=buildingAt(mouseX,mouseY);
+  let t=null;
+  if(b){
+    t=toolOfBuilding(b);
+    if(t&&toolUnlocked(t)){
+      if(b.type==='boiler')rot=b.w>=b.h?0:1;
+      else if(b.dir!==undefined)rot=b.dir;
+      updateRotInfo();
+    }
+  }else if(undergroundAt(mouseX,mouseY)){
+    t='undergroundPipe';
+  }
+  if(t)setTool(t);
+}
 document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys[k]=true;
   if((k==='r'||k==='к')&&!e.repeat)rotate();
   if((k==='f'||k==='а')&&!e.repeat)toggleFullscreen();
+  if((k==='q'||k==='й')&&!e.repeat)pressQ();
 });
 document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 
@@ -88,6 +136,7 @@ function handleTap(e){
   const ex=buildingAt(x,y);
   if(ex&&ex.type==='lab'){openResearch();return;}
   if(ex&&hasRecipeUI(ex)){openRecipes(ex);return;}
+  if(!tool)return;
   if(!canPlace(tool,x,y))return;
   const tl=topLeft(tool,x,y);
   if(tool==='undergroundPipe'){underground.push({x,y,fluid:null,amount:0});pipeDirty=true;return;}

@@ -51,7 +51,6 @@ function updateSplitters(){
 }
 function updateInserters(){
   buildings.filter(b=>b.type==='inserter').forEach(ins=>{
-    if(keys['q']||keys['й']){ins.held=null;ins.timer=0;return;}
     const long=!!ins.long;
     const speed=(ins.electric?15:30)/inserterMult;
     ins.timer++;
