@@ -84,7 +84,11 @@ canvas.dragging{cursor:grabbing}
 #rTip .desc{color:#9fb8c9;margin-top:5px}
 #rTip .st{margin-top:6px;font-weight:bold}
 #rTip .st.done{color:#7ee787}#rTip .st.cur{color:#ffb347}#rTip .st.avail{color:#8fe3ff}#rTip .st.locked{color:#ff8a7a}
-#researchBtn{position:fixed;left:8px;bottom:90px;z-index:10;background:rgba(126,231,135,.85);border:none;color:#06210f;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer;font-weight:bold}
+#researchBtn{background:rgba(126,231,135,.85);border:none;color:#06210f;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:bold}
+#menuWrap{position:relative}
+#menuPanel{position:absolute;left:0;top:calc(100% + 6px);display:none;flex-direction:column;gap:6px;min-width:170px;padding:8px;z-index:20}
+#menuPanel.open{display:flex}
+#menuPanel .tbtn{text-align:left}
 
 #startScreen{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 40%,#12304a 0%,#08111a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
 #startScreen h1{color:#7fd4ff;font-size:38px;text-shadow:0 0 18px rgba(30,144,255,.6)}
@@ -98,21 +102,22 @@ canvas.dragging{cursor:grabbing}
 <canvas id="game"></canvas>
 
 <div id="topbar" class="panel">
-  <button class="tbtn" id="startBtn">🎲 Новая карта</button>
-  <button class="tbtn" id="saveGame">Сохранить</button><button class="tbtn" id="exportGame">Экспорт</button><button class="tbtn" id="importGame">Загрузить файл</button><input id="saveFile" type="file" accept=".json,application/json" hidden><span id="saveStatus" style="font-size:11px;color:#b9d8bd" role="status"></span>
+  <div id="menuWrap">
+    <button class="tbtn" id="menuBtn">☰ Меню</button>
+    <div id="menuPanel" class="panel">
+      <button class="tbtn" id="startBtn">🎲 Новая карта</button>
+      <button class="tbtn" id="saveGame">Сохранить</button>
+      <button class="tbtn" id="exportGame">Экспорт</button>
+      <button class="tbtn" id="importGame">Загрузить файл</button>
+      <input id="saveFile" type="file" accept=".json,application/json" hidden>
+      <span id="saveStatus" style="font-size:11px;color:#b9d8bd" role="status"></span>
+    </div>
+  </div>
+  <button id="researchBtn">🔬 Исследования</button>
   <span id="goal">Цель: изучить все новые технологии</span>
   <div id="hud">
-    <div class="res">Fe руда <b id="ironOre">0</b><small id="ironOreR"></small></div>
-    <div class="res">Cu руда <b id="copperOre">0</b><small id="copperOreR"></small></div>
-    <div class="res">Уголь <b id="coal">0</b><small id="coalR"></small></div>
-    <div class="res">Fe пласт. <b id="ironPlate">0</b><small id="ironPlateR"></small></div>
-    <div class="res">Cu пласт. <b id="copperPlate">0</b><small id="copperPlateR"></small></div>
-    <div class="res">Шестерни <b id="gear">0</b><small id="gearR"></small></div>
-    <div class="res">Провода <b id="wire">0</b><small id="wireR"></small></div>
-    <div class="res">Схемы <b id="circuit">0</b><small id="circuitR"></small></div>
     <div class="res">🔴 Красная наука <b id="redScience">0</b><small id="redScienceR"></small></div>
     <div class="res">🟢 Зелёная наука <b id="greenScience">0</b><small id="greenScienceR"></small></div>
-    <div class="res">🌲 Дерево <b id="wood">0</b><small id="woodR"></small></div>
     <div class="res">⚡ Энергия <b id="power">0</b><small id="powerR"></small></div>
   </div>
 </div>
@@ -180,8 +185,6 @@ canvas.dragging{cursor:grabbing}
   </div>
 </div>
 
-<button id="researchBtn">🔬 Исследования</button>
-
 <div id="researchPanel">
   <div id="researchBox">
     <div id="rHead"><h3>🔬 Древо исследований</h3><div id="rCur"></div><button id="closeResearch">✕ Закрыть</button></div>
@@ -213,6 +216,13 @@ canvas.dragging{cursor:grabbing}
 <script src="src/power.js"></script>
 <script src="src/main.js"></script>
 <script src="src/save.js"></script>
+<script>
+(function(){
+  const btn=document.getElementById('menuBtn'),panel=document.getElementById('menuPanel');
+  btn.onclick=e=>{e.stopPropagation();panel.classList.toggle('open');};
+  document.addEventListener('click',e=>{if(!panel.contains(e.target)&&e.target!==btn)panel.classList.remove('open');});
+})();
+</script>
 
 </body>
 </html>
