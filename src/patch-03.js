@@ -1,7 +1,7 @@
 // Мини-Factorio — патч 03: нефть, нефтепереработка, синяя наука и синие технологии
 // Подключается в mini-factorio-1.1.03.html ПОСЛЕ всех основных скриптов и ПЕРЕД hotbar.js.
+// «Химическая наука» исследуется на 40 красной + 40 зелёной науке, без дополнительных требований.
 // Лаборатория принимает синюю науку манипулятором (bpacks) и тратит её вместе с красной и зелёной для технологий с chem:true.
-// Сама «Химическая наука» исследуется только на красной и зелёной науке (иначе синюю науку не получить).
 (function(){
 'use strict';
 
@@ -47,9 +47,9 @@ assemblerRecipes.blueScience={name:'Синяя наука',input:{sulfur:1,plast
 recipeLocked.blueScience='chemicalScience';
 assemblerRecipes.advCircuit={name:'Продвинутая схема',input:{circuit:2,plastic:2,wire:4},output:{advCircuit:1},time:360};
 recipeLocked.advCircuit='advancedElectronics';
-techs.chemicalScience={name:'Химическая наука',icon:'oil',col:5,row:3,green:true,need:['logisticScience'],cost:()=>40,
+techs.chemicalScience={name:'Химическая наука',icon:'oil',col:5,row:3,green:true,need:[],cost:()=>40,
   effect:()=>'открывает нефтепереработку и синюю науку',
-  desc:'Нефтекачалка, нефтезавод, сера, пластик и синяя наука. Исследуется на красной и зелёной науке.'};
+  desc:'Нефтекачалка, нефтезавод, сера, пластик и синяя наука. Исследуется на 40 красной + 40 зелёной науке.'};
 techs.advancedElectronics={name:'Продвинутая электроника',icon:'oil',col:6,row:2,green:true,chem:true,need:['chemicalScience'],cost:()=>80,
   effect:()=>'открывает продвинутую схему в сборщике',
   desc:'Продвинутая схема: 2 электронные схемы + 2 пластика + 4 провода. Нужна для синих улучшений.'};
@@ -115,6 +115,17 @@ addBuilding=function(b){
     b.timer=0;b.buffer=null;b.bufCount=0;b.alt=0;b.run=-999;
   }
   return _addBuilding(b);
+};
+// input.js не знает о новых зданиях — добавляем их установку
+const _placeAt=placeAt;
+placeAt=function(x,y,fromDrag){
+  if(tool==='pumpjack'||tool==='refinery'){
+    if(!canPlace(tool,x,y))return;
+    const tl=topLeft(tool,x,y);
+    addBuilding({type:tool,x:tl.x,y:tl.y,w:3,h:3,timer:0,buffer:null,bufCount:0,alt:0,run:-999});
+    return;
+  }
+  return _placeAt(x,y,fromDrag);
 };
 
 // ——— лаборатория принимает синюю науку ———
