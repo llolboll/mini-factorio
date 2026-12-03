@@ -18,17 +18,17 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 .res b{color:#8fe3ff}
 .res small{color:#7ee787;font-size:11px;margin-left:2px}
 .res small.neg{color:#ff8a7a}
-#sidebar{position:fixed;left:8px;top:90px;width:106px;padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;z-index:10}
+#sidebar{position:fixed;left:50%;bottom:8px;top:auto!important;transform:translateX(-50%);width:auto;padding:6px;display:grid;grid-template-columns:repeat(7,44px);gap:5px;z-index:10}
 .sbtn{position:relative;background:rgba(255,255,255,.08);border:1px solid transparent;border-radius:8px;color:#e8f1ff;font-size:18px;padding:8px 0;text-align:center;cursor:pointer}
 .sbtn:hover{background:rgba(255,255,255,.17)}
 .sbtn.active{background:rgba(14,95,138,.9);border-color:#7fd4ff;box-shadow:0 0 10px rgba(30,144,255,.55)}
-.sbtn .tip{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);background:#081520;border:1px solid #33566e;color:#e8f1ff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s;z-index:30}
+.sbtn .tip{position:absolute;left:50%;top:auto;bottom:calc(100% + 8px);transform:translateX(-50%);background:#081520;border:1px solid #33566e;color:#e8f1ff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.12s;z-index:30}
 .sbtn:hover .tip{opacity:1}
 #controls{position:fixed;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;padding:6px;z-index:10;flex-wrap:wrap;justify-content:flex-end}
 #controls button{background:rgba(255,255,255,.1);border:none;color:#e8f1ff;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}
 #controls button:hover{background:rgba(255,255,255,.2)}
 #rotInfo{font-size:13px;color:#ffd166;padding:0 6px}
-#infoPanel{position:fixed;left:8px;bottom:8px;width:310px;max-width:calc(100vw - 16px);padding:10px 12px;z-index:10;display:none;pointer-events:none}
+#infoPanel{position:fixed;left:8px;top:72px;bottom:auto;width:310px;max-width:calc(100vw - 16px);padding:10px 12px;z-index:10;display:none;pointer-events:none}
 #infoPanel h4{color:#ffd166;font-size:15px;margin-bottom:2px}
 #infoPanel .desc{color:#9fb8c9;font-size:12px;margin-bottom:6px;line-height:1.35}
 #infoPanel .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:2px 0;border-top:1px solid rgba(127,163,184,.18)}
@@ -37,7 +37,7 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 #infoPanel .ok{color:#7ee787!important}
 #infoPanel .warn{color:#ffb347!important}
 #infoPanel .bad{color:#ff6b6b!important}
-#helpBox{position:fixed;right:8px;bottom:60px;width:360px;max-width:calc(100vw - 16px);padding:12px 14px;font-size:12.5px;line-height:1.55;z-index:12;display:none}
+#helpBox{position:fixed;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:420px;max-width:calc(100vw - 16px);max-height:90vh;overflow:auto;padding:14px 16px;font-size:12.5px;line-height:1.55;z-index:50;display:none;background:#12202b;border:2px solid #7fd4ff;border-radius:14px;box-shadow:0 0 0 100vmax rgba(3,10,16,.55)}
 #helpBox b{color:#8fe3ff}
 #helpBox table{width:100%;border-collapse:collapse;margin-top:6px}
 #helpBox td{padding:2px 4px;border-top:1px solid rgba(127,163,184,.2)}
@@ -84,9 +84,9 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 #rTip .st{margin-top:6px;font-weight:bold}
 #rTip .st.done{color:#7ee787}#rTip .st.cur{color:#ffb347}#rTip .st.avail{color:#8fe3ff}#rTip .st.locked{color:#ff8a7a}
 #researchBtn{background:rgba(126,231,135,.85);border:none;color:#06210f;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:bold}
-#menuWrap{position:relative}
-#menuPanel{position:absolute;left:0;top:calc(100% + 6px);display:none;flex-direction:column;gap:6px;min-width:170px;padding:8px;z-index:20}
+#menuPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:8px;width:min(360px,92vw);max-height:90vh;overflow:auto;padding:16px;z-index:50;background:#12202b;border:2px solid #7fd4ff;border-radius:14px;box-shadow:0 0 0 100vmax rgba(3,10,16,.7)}
 #menuPanel.open{display:flex}
+#menuPanel h3{color:#7fd4ff;text-align:center;margin-bottom:4px}
 #menuPanel .tbtn{text-align:left}
 
 #startScreen{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 40%,#12304a 0%,#08111a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
@@ -95,23 +95,17 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 #startScreen button{border:none;border-radius:12px;padding:14px 26px;font-size:17px;cursor:pointer;color:#fff}
 #playFs{background:linear-gradient(180deg,#1b8bc4,#0b5a85);box-shadow:0 0 18px rgba(30,144,255,.5)}
 #playWin{background:rgba(255,255,255,.12);font-size:14px!important;padding:9px 18px!important}
+@media(max-width:1000px){
+  #controls{bottom:172px}
+  #helpBox{max-height:80vh}
+}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
 <div id="topbar" class="panel">
-  <div id="menuWrap">
-    <button class="tbtn" id="menuBtn">☰ Меню</button>
-    <div id="menuPanel" class="panel">
-      <button class="tbtn" id="startBtn">🎲 Новая карта</button>
-      <button class="tbtn" id="saveGame">Сохранить</button>
-      <button class="tbtn" id="exportGame">Экспорт</button>
-      <button class="tbtn" id="importGame">Загрузить файл</button>
-      <input id="saveFile" type="file" accept=".json,application/json" hidden>
-      <span id="saveStatus" style="font-size:11px;color:#b9d8bd" role="status"></span>
-    </div>
-  </div>
+  <button class="tbtn" id="menuBtn">☰ Меню</button>
   <button id="researchBtn">🔬 Исследования</button>
   <span id="goal">Цель: изучить все новые технологии</span>
   <div id="hud">
@@ -119,6 +113,17 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
     <div class="res">🟢 Зелёная наука <b id="greenScience">0</b><small id="greenScienceR"></small></div>
     <div class="res">⚡ Энергия <b id="power">0</b><small id="powerR"></small></div>
   </div>
+</div>
+
+<div id="menuPanel" class="panel">
+  <h3>☰ Меню</h3>
+  <button class="tbtn" id="resumeBtn">▶ Продолжить</button>
+  <button class="tbtn" id="startBtn">🎲 Новая карта</button>
+  <button class="tbtn" id="saveGame">Сохранить</button>
+  <button class="tbtn" id="exportGame">Экспорт</button>
+  <button class="tbtn" id="importGame">Загрузить файл</button>
+  <input id="saveFile" type="file" accept=".json,application/json" hidden>
+  <span id="saveStatus" style="font-size:11px;color:#b9d8bd" role="status"></span>
 </div>
 
 <div id="sidebar" class="panel">
@@ -147,7 +152,7 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 
 <div id="helpBox" class="panel">
   <b>Управление</b><br>
-  <b>ЛКМ</b> — поставить · <b>ПКМ</b> — убрать (на телефоне долгое нажатие) · <b>R</b> — повернуть · <b>F</b> — полный экран · <b>WASD</b> — камера · <b>Q</b> — выбросить предмет из манипулятора · колесо/щипок — зум. Нажми на печь или сборщик — рецепт, на исследовательский центр — древо технологий. Лес вырубается ПКМ.
+  <b>ЛКМ</b> — поставить · <b>ПКМ</b> — убрать (на телефоне долгое нажатие) · <b>R</b> — повернуть · <b>F</b> — полный экран · <b>WASD</b> — камера · <b>Q</b> — убрать предмет из руки, повторно на здании — скопировать его · <b>Esc</b> — меню · колесо/щипок — зум. Нажми на печь или сборщик — рецепт, на исследовательский центр — древо технологий. Лес вырубается ПКМ.
   <table>
     <tr><td>⛏ Бур</td><td>1 ресурс/с</td></tr>
     <tr><td>➡ Конвейер</td><td>2 предм./с на полосу (4/с всего)</td></tr>
@@ -219,11 +224,11 @@ canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;touch-action:none;cu
 <script src="src/save.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="src/cloud.js"></script>
+<script src="src/menu.js"></script>
 <script>
 (function(){
   const btn=document.getElementById('menuBtn'),panel=document.getElementById('menuPanel');
   btn.onclick=e=>{e.stopPropagation();panel.classList.toggle('open');};
-  document.addEventListener('click',e=>{if(!panel.contains(e.target)&&e.target!==btn)panel.classList.remove('open');});
 })();
 </script>
 
