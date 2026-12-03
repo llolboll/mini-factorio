@@ -45,7 +45,8 @@ canvas.addEventListener('mousedown',e=>{
   handleTap(e);
 });
 window.addEventListener('mousemove',e=>{
-  const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;
+  if(e.target===canvas){const cell=screenToCell(e.clientX,e.clientY);mouseX=cell.x;mouseY=cell.y;}
+  else{mouseX=-1;mouseY=-1;}
 });
 canvas.addEventListener('mouseleave',()=>{mouseX=-1;mouseY=-1;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();const factor=e.deltaY<0?1.12:1/1.12;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));},{passive:false});
@@ -68,7 +69,7 @@ canvas.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&dragging){
     const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;
     if(Math.abs(dx)>4||Math.abs(dy)>4){dragMoved=true;clearTimeout(longPressTimer);}
-    camX-=dx/zoom;camY-=dy/zoom;lastX=e.clientX;lastY=e.clientY;
+    camX-=dx/zoom;camY-=dy/zoom;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;
   }else if(e.touches.length===2){
     const dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
     if(pinchDist>0){const factor=dist/pinchDist;zoom=Math.max(0.25,Math.min(2.5,zoom*factor));}
@@ -111,7 +112,6 @@ function handleTap(e){
   }
   if(tool==='inserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false});
   if(tool==='electricInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:true});
-  if(tool==='longInserter')addBuilding({type:'inserter',x,y,dir:rot,timer:0,held:null,electric:false,long:true});
   if(tool==='pump')addBuilding({type:'pump',x,y,timer:0});
   if(tool==='pipe')addBuilding({type:'pipe',x,y,fluid:null,amount:0});
   if(tool==='boiler')addBuilding({type:'boiler',x:tl.x,y:tl.y,w:tl.w,h:tl.h,coal:0,fuel:0,timer:0,burn:0});
