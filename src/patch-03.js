@@ -1,6 +1,7 @@
-// Мини-Factorio — патч 03: нефть, нефтепереработка и синяя наука
+// Мини-Factorio — патч 03: нефть, нефтепереработка, синяя наука и синие технологии
 // Подключается в mini-factorio-1.1.03.html ПОСЛЕ всех основных скриптов и ПЕРЕД hotbar.js.
-// Не меняет старые файлы: добавляет нефть на карту, нефтекачалку, нефтезавод, серу, пластик и синюю науку.
+// Не меняет старые файлы: добавляет нефть на карту, нефтекачалку, нефтезавод, серу, пластик,
+// синюю науку и цепочку технологий на синей науке (по мотивам Factorio).
 (function(){
 'use strict';
 
@@ -8,9 +9,11 @@
 names.sulfur='Сера';
 names.plastic='Пластик';
 names.blueScience='Синяя наука';
+names.advCircuit='Продвинутая схема';
 itemColors.sulfur='#e8e13a';
 itemColors.plastic='#e6e6e6';
 itemColors.blueScience='#4a7dff';
+itemColors.advCircuit='#e05a8a';
 res.blueScience=0;
 
 // ——— тип клетки «нефть» ———
@@ -39,12 +42,26 @@ genChunk=function(cx,cy){
   return out;
 };
 
-// ——— рецепты и технология ———
+// ——— рецепты и технологии ———
 assemblerRecipes.blueScience={name:'Синяя наука',input:{sulfur:1,plastic:1,circuit:1},output:{blueScience:1},time:360};
 recipeLocked.blueScience='chemicalScience';
+assemblerRecipes.advCircuit={name:'Продвинутая схема',input:{circuit:2,plastic:2,wire:4},output:{advCircuit:1},time:360};
+recipeLocked.advCircuit='advancedElectronics';
 techs.chemicalScience={name:'Химическая наука',icon:'oil',col:5,row:3,green:true,chem:true,need:['logisticScience'],cost:()=>40,
   effect:()=>'открывает нефтепереработку и синюю науку',
   desc:'Нефтекачалка, нефтезавод, сера, пластик и синяя наука.'};
+techs.advancedElectronics={name:'Продвинутая электроника',icon:'oil',col:6,row:2,green:true,chem:true,need:['chemicalScience'],cost:()=>80,
+  effect:()=>'открывает продвинутую схему в сборщике',
+  desc:'Продвинутая схема: 2 электронные схемы + 2 пластика + 4 провода. Нужна для синих улучшений.'};
+techs.fastAssembly={name:'Высокоточная сборка',icon:'assembler',col:6,row:3,inf:true,green:true,chem:true,need:['advancedElectronics'],cost:l=>60+30*l,
+  effect:l=>'сборщики быстрее ×'+(1+0.15*l).toFixed(2),
+  desc:'Сборщики работают ещё быстрее. Бесконечное улучшение на синей науке.'};
+techs.oilEfficiency={name:'Эффективная переработка',icon:'refinery',col:6,row:4,green:true,chem:true,need:['chemicalScience'],cost:()=>100,
+  effect:()=>'нефтезавод тратит 1 нефть вместо 2',
+  desc:'Нефтезавод производит серу и пластик вдвое эффективнее.'};
+techs.powerGrid2={name:'Энергосеть 2',icon:'turbine',col:6,row:5,green:true,chem:true,need:['advancedElectronics'],cost:()=>120,
+  effect:()=>'максимум энергии 4000',
+  desc:'Больше аккумуляторов в сети: максимум энергии 4000.'};
 toolTech.pumpjack='chemicalScience';
 toolTech.refinery='chemicalScience';
 if(typeof buildingNames!=='undefined'){
@@ -111,6 +128,7 @@ updateFluid=function(){
   });
   try{_updateFluid();}
   finally{gate.forEach(([b,p])=>{b.packs=p;});}
+  const oilNeed=lvl('oilEfficiency')>=1?1:2;
   buildings.forEach(b=>{
     if(b.type==='pumpjack'){
       b.timer++;
@@ -125,8 +143,8 @@ updateFluid=function(){
       const drain=3*powerUse/TPS;
       if(!b.buffer&&res.power>=drain){
         const nets=(b.adjNets||[]).map(i=>pipeNets[i]).filter(Boolean);
-        const net=nets.find(n=>networkFluid(n)==='crudeOil'&&networkAmount(n)>=2);
-        if(net&&takeFromNetwork(net,2)){
+        const net=nets.find(n=>networkFluid(n)==='crudeOil'&&networkAmount(n)>=oilNeed);
+        if(net&&takeFromNetwork(net,oilNeed)){
           res.power-=drain;b.timer++;
           if(b.timer>=240){
             b.timer=0;b.alt=1-b.alt;
@@ -145,6 +163,15 @@ addResearch=function(n){
     res.blueScience--;
   }
   _addResearch(n);
+};
+
+// ——— эффекты синих технологий ———
+const _applyTechs=applyTechs;
+applyTechs=function(){
+  _applyTechs();
+  ASM_MULT*=1+0.15*lvl('fastAssembly');
+  if(lvl('powerGrid2')>=1)POWER_CAP=4000;
+  powerDirty=true;
 };
 
 // ——— отрисовка нефти ———
