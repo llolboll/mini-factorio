@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Мини-Factorio 1.2.14</title>
+<style>html,body{margin:0;height:100%;background:#08111a;color:#9fb8c9;font-family:Arial,sans-serif}</style>
+</head>
+<body>
+<p style="padding:20px">Загрузка мини-Factorio 1.2.14…</p>
+<script>
+// 1.2.14 = игра 1.1.03 + патчи 1.2.06–1.2.14, подключённые перед hotbar.js
+fetch('mini-factorio-1.1.03.html').then(function(r){return r.text();}).then(function(t){
+  t=t.replace('<script src="src/hotbar.js"><\/script>','<script src="src/patch-1.2.06.js"><\/script>\n<script src="src/patch-1.2.07.js"><\/script>\n<script src="src/patch-1.2.08.js"><\/script>\n<script src="src/patch-1.2.09.js"><\/script>\n<script src="src/patch-1.2.10.js"><\/script>\n<script src="src/patch-1.2.11.js"><\/script>\n<script src="src/patch-1.2.12.js"><\/script>\n<script src="src/patch-1.2.13.js"><\/script>\n<script src="src/patch-1.2.14.js"><\/script>\n<script src="src/hotbar.js"><\/script>');
+  t=t.replace('<title>Мини-Factorio</title>','<title>Мини-Factorio 1.2.14</title>');
+  document.open();document.write(t);document.close();
+}).catch(function(e){document.body.textContent='Не удалось загрузить игру: '+e;});
+</script>
+</body>
+</html>
