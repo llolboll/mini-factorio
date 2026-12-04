@@ -1,9 +1,9 @@
-// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим прямо в игре при отдалении (порог 0.7). Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
+// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим прямо в игре при zoom<=0.39. Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
 (function(){
 'use strict';
 
 // ——— map-режим ———
-const MAP_ZOOM=0.7; // при зуме ниже этого значения terrain становится сглаженной картой прямо в игре
+const MAP_ZOOM=0.39; // при зуме 0.39 и ниже terrain становится сглаженной картой, чтобы не грузить текстуры
 const MAP_COLORS={
   water:[29,78,107],
   ironOre:[125,138,153],
@@ -17,7 +17,7 @@ function mapColor(t){return MAP_COLORS[t]||MAP_COLORS._default;}
 // ——— кэш terrain ———
 const TC={};
 function tileCanvas(x,y){
-  if(zoom<MAP_ZOOM){
+  if(zoom<=MAP_ZOOM){
     const bx=x&~1,by=y&~1;
     const key='m'+bx+','+by;
     if(TC[key])return TC[key];
