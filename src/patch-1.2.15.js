@@ -1,17 +1,24 @@
-// Мини-Factorio 1.2.15 — плашка с зумом выше счётчика FPS.
+// Мини-Factorio 1.2.15 — зум как DOM-элемент над FPS (не зависит от canvas render).
 (function(){
 'use strict';
 
-const _render=render;
-render=function(){
-  _render();
-  ctx.save();
-  ctx.fillStyle='rgba(0,0,0,.6)';
-  ctx.fillRect(10,10,180,40);
-  ctx.fillStyle='#fff';
-  ctx.font='bold 16px Arial';
-  ctx.textAlign='left';
-  ctx.fillText('zoom: '+zoom.toFixed(2),20,36);
-  ctx.restore();
-};
+function ensureZoomEl(){
+  let el=document.getElementById('zoomDebug');
+  if(!el){
+    el=document.createElement('div');
+    el.id='zoomDebug';
+    el.style.cssText='position:fixed;left:8px;bottom:36px;padding:4px 8px;font-size:12px;color:#ffd166;background:rgba(0,0,0,.6);border-radius:6px;z-index:10;pointer-events:none';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+function updateZoom(){
+  try{
+    const el=ensureZoomEl();
+    el.textContent='zoom: '+(typeof zoom==='number'?zoom.toFixed(2):String(zoom));
+  }catch(e){}
+  requestAnimationFrame(updateZoom);
+}
+updateZoom();
 })();
