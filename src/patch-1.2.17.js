@@ -1,0 +1,121 @@
+// Мини-Factorio 1.2.17 — map-режим: при zoom<=0.39 terrain становится сглаженной картой (без мелких текстур), чтобы не грузить текстурки. Подключается ПОСЛЕ patch-1.2.16.js и ПЕРЕД hotbar.js.
+(function(){
+'use strict';
+
+// ——— map-режим ———
+const MAP_ZOOM=0.39;
+const MAP_COLORS={
+  water:[29,78,107],
+  ironOre:[125,138,153],
+  copperOre:[200,115,63],
+  coal:[34,36,38],
+  tree:[70,100,40],
+  _default:[168,138,84]
+};
+function mapColor(t){return MAP_COLORS[t]||MAP_COLORS._default;}
+
+// ——— кэш terrain ———
+const TC={};
+function tileCanvas(x,y){
+  if(zoom<=MAP_ZOOM){
+    const bx=x&~1,by=y&~1;
+    const key='m'+bx+','+by;
+    if(TC[key])return TC[key];
+    let r=0,g=0,b=0;
+    for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
+      const ty=by+dy,tx=bx+dx;
+      const t=(grid[ty]&&grid[ty][tx])?grid[ty][tx].type:'grass';
+      const c=mapColor(t);
+      r+=c[0];g+=c[1];b+=c[2];
+    }
+    r=Math.round(r/4);g=Math.round(g/4);b=Math.round(b/4);
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g2=c.getContext('2d');
+    g2.fillStyle='rgb('+r+','+g+','+b+')';
+    g2.fillRect(0,0,64,64);
+    TC[key]=c;
+    return c;
+  }
+  const key=x+','+y;
+  if(TC[key])return TC[key];
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d');
+  const t=grid[y][x].type;
+  const v=Math.abs((Math.sin(x*12.9898+y*78.233)*43758.5453)%1);
+  const v2=Math.abs((Math.sin((x>>2)*12.9898+(y>>2)*78.233)*43758.5453)%1);
+  if(t==='water'){
+    g.fillStyle='#164d6b';g.fillRect(0,0,64,64);
+    g.strokeStyle='rgba(200,240,245,.2)';g.lineWidth=2;
+    g.beginPath();g.moveTo(4,26);g.lineTo(60,26);g.stroke();
+    g.beginPath();g.moveTo(9,45);g.lineTo(55,45);g.stroke();
+  }else if(t==='ironOre'||t==='copperOre'||t==='coal'){
+    const cfg={ironOre:['#7d8a99','#cdd6e0'],copperOre:['#c8733f','#f2b88a'],coal:['#222426','#60666b']}[t];
+    g.fillStyle=t==='coal'?'rgba(40,30,20,.28)':'rgba(90,60,25,.2)';g.fillRect(0,0,64,64);
+    for(let i=0;i<4;i++){
+      const rx=10+((v*7+i*13)%44),ry=10+((v2*9+i*17)%44),r=6+((v+i*3)%8);
+      g.beginPath();
+      for(let j=0;j<6;j++){const a=j*Math.PI/3+i,rad=r*(0.75+0.35*Math.abs(Math.sin(i*3+j*2.1)));g.lineTo(rx+Math.cos(a)*rad,ry+Math.sin(a)*rad);}
+      g.closePath();g.fillStyle=cfg[0];g.fill();
+      g.beginPath();g.arc(rx-r*.25,ry-r*.3,r*.35,0,Math.PI*2);g.fillStyle=cfg[1];g.fill();
+    }
+  }else{
+    const sr=198+v*10+v2*14,sg=158+v*10+v2*12,sb=94+v*8+v2*8;
+    g.fillStyle='rgb('+Math.round(sr)+','+Math.round(sg)+','+Math.round(sb)+')';g.fillRect(0,0,64,64);
+    if(t==='tree'){g.fillStyle='rgba(70,100,40,.28)';g.fillRect(0,0,64,64);}
+    g.fillStyle='rgba(120,80,30,.22)';
+    for(let i=0;i<2;i++){g.fillRect((v*57+i*20)%60,(v2*53+i*23)%60,3,3);}
+  }
+  TC[key]=c;
+  return c;
+}
+function invalidateTerrain(x,y){
+  if(x===undefined){for(const k in TC)delete TC[k];return;}
+  delete TC[x+','+y];
+  const bx=x&~1,by=y&~1;
+  delete TC['m'+bx+','+by];
+}
+const _setTile=setTile;
+setTile=function(x,y,t){
+  _setTile(x,y,t);
+  invalidateTerrain(x,y);
+  if(x>0)invalidateTerrain(x-1,y);
+  if(x<W-1)invalidateTerrain(x+1,y);
+  if(y>0)invalidateTerrain(x,y-1);
+  if(y<H-1)invalidateTerrain(x,y+1);
+};
+const _chopTree=chopTree;
+chopTree=function(x,y){
+  _chopTree(x,y);
+  invalidateTerrain(x,y);
+};
+
+// ——— culling ———
+function onScreen(x,y,w,h){
+  const px=(x*S-camX)*zoom,py=(y*S-camY)*zoom,sz=(w||1)*S*zoom;
+  return px+sz>0&&py+sz>0&&px<canvas.width&&py<canvas.height;
+}
+
+// ——— патчим основной render: terrain через кэш, остальное как было ———
+const _render=render;
+render=function(){
+  const x0=Math.max(0,Math.floor(camX/(S*zoom))),x1=Math.min(W-1,Math.ceil((camX+canvas.width/zoom)/(S*zoom)));
+  const y0=Math.max(0,Math.floor(camY/(S*zoom))),y1=Math.min(H-1,Math.ceil((camY+canvas.height/zoom)/(S*zoom)));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const t=tileCanvas(x,y);
+    ctx.drawImage(t,(x*S-camX)*zoom,(y*S-camY)*zoom,S*zoom,S*zoom);
+  }
+  _render();
+};
+
+// ——— очистка кэша при загрузке карты ———
+const _startGame=startGame;
+startGame=function(){
+  _startGame();
+  for(const k in TC)delete TC[k];
+};
+const _restoreSave=restoreSave;
+restoreSave=function(d){
+  _restoreSave(d);
+  for(const k in TC)delete TC[k];
+};
+})();

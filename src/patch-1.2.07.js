@@ -1,41 +1,10 @@
-// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим прямо в игре при zoom<=0.39. Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
+// Мини-Factorio 1.2.07 (fixed) — кэш terrain + culling. Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx. Map-режим перенесён в patch-1.2.17.js.
 (function(){
 'use strict';
-
-// ——— map-режим ———
-const MAP_ZOOM=0.39; // при зуме 0.39 и ниже terrain становится сглаженной картой, чтобы не грузить текстуры
-const MAP_COLORS={
-  water:[29,78,107],
-  ironOre:[125,138,153],
-  copperOre:[200,115,63],
-  coal:[34,36,38],
-  tree:[70,100,40],
-  _default:[168,138,84]
-};
-function mapColor(t){return MAP_COLORS[t]||MAP_COLORS._default;}
 
 // ——— кэш terrain ———
 const TC={};
 function tileCanvas(x,y){
-  if(zoom<=MAP_ZOOM){
-    const bx=x&~1,by=y&~1;
-    const key='m'+bx+','+by;
-    if(TC[key])return TC[key];
-    let r=0,g=0,b=0;
-    for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
-      const ty=by+dy,tx=bx+dx;
-      const t=(grid[ty]&&grid[ty][tx])?grid[ty][tx].type:'grass';
-      const c=mapColor(t);
-      r+=c[0];g+=c[1];b+=c[2];
-    }
-    r=Math.round(r/4);g=Math.round(g/4);b=Math.round(b/4);
-    const c=document.createElement('canvas');c.width=c.height=64;
-    const g2=c.getContext('2d');
-    g2.fillStyle='rgb('+r+','+g+','+b+')';
-    g2.fillRect(0,0,64,64);
-    TC[key]=c;
-    return c;
-  }
   const key=x+','+y;
   if(TC[key])return TC[key];
   const c=document.createElement('canvas');c.width=c.height=64;
@@ -71,8 +40,6 @@ function tileCanvas(x,y){
 function invalidateTerrain(x,y){
   if(x===undefined){for(const k in TC)delete TC[k];return;}
   delete TC[x+','+y];
-  const bx=x&~1,by=y&~1;
-  delete TC['m'+bx+','+by];
 }
 const _setTile=setTile;
 setTile=function(x,y,t){
