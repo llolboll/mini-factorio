@@ -1,9 +1,9 @@
-// 1.2.20 — мобильный UI: хотбар на 3 слота внизу, без верхней панели
+// 1.2.20 — мобильный UI: хотбар на 3 слота внизу, скрыты верхняя и нижняя панели
 (function(){
 'use strict';
 if (!window.__isMobile) return;
 var st = document.createElement('style');
-st.textContent = '[id*="minimap" i],[class*="minimap" i],[id*="map" i],[class*="map" i],[id*="fps" i],[class*="fps" i],[id*="debug" i],[class*="debug" i],[id*="info" i],[class*="info" i]{display:none !important}';
+st.textContent = '#topbar,#controls,[id*="minimap" i],[class*="minimap" i],[id*="map" i],[class*="map" i],[id*="fps" i],[class*="fps" i],[id*="debug" i],[class*="debug" i],[id*="info" i],[class*="info" i]{display:none !important}';
 document.head.appendChild(st);
 function vibrate(ms){ if (navigator.vibrate) navigator.vibrate(ms); }
 function pressKey(k){
