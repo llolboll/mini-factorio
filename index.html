@@ -10,6 +10,9 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 </style>
 </head>
 <body>
-<iframe src="./mini-factorio-1.3.03.html"></iframe>
+<iframe id="game"></iframe>
+<script>
+document.getElementById('game').src='./mini-factorio-1.3.03.html'+location.search+location.hash;
+</script>
 </body>
 </html>

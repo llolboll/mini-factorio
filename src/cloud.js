@@ -1,20 +1,19 @@
-// Облачное сохранение через Supabase (дополнение к localStorage)
+// Облачное сохранение через Supabase (дополнение к localStorage). Вход: Google (и Яндекс, когда включён). Письма с кодом не нужны.
 const SUPABASE_URL='https://bzbncztuogvtyqutctvo.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_yVlbF_c_wNxYbLOfnmlb1g_nX_L_JpY';
+const SITE_URL='https://llolboll.github.io/mini-factorio/';
+const ENABLE_YANDEX=false;
 (function(){
   if(!window.supabase)return;
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,
-    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
   const $=id=>document.getElementById(id);
-  const inp='padding:6px;border-radius:6px;border:1px solid #33566e;background:#0b141c;color:#e8f1ff;font-size:13px';
   const box=document.createElement('div');
   box.style.cssText='display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(127,163,184,.3);padding-top:6px';
   box.innerHTML=
    '<span style="font-size:12px;color:#9fb8c9">☁ Облако</span>'+
-   '<input id="cloudEmail" type="email" placeholder="email" style="'+inp+'">'+
-   '<button class="tbtn" id="cloudSend">Получить код</button>'+
-   '<input id="cloudCode" inputmode="numeric" placeholder="код из письма" style="'+inp+'">'+
-   '<button class="tbtn" id="cloudVerify">Войти</button>'+
+   '<button class="tbtn" id="cloudGoogle">Войти через Google</button>'+
+   (ENABLE_YANDEX?'<button class="tbtn" id="cloudYandex">Войти через Яндекс</button>':'')+
    '<button class="tbtn" id="cloudPush">Сохранить в облако</button>'+
    '<button class="tbtn" id="cloudPull">Загрузить из облака</button>'+
    '<button class="tbtn" id="cloudOut">Выйти</button>'+
@@ -26,9 +25,9 @@ const SUPABASE_ANON_KEY='sb_publishable_yVlbF_c_wNxYbLOfnmlb1g_nX_L_JpY';
 
   function ui(){
     const inn=!!user;
-    ['cloudEmail','cloudSend','cloudCode','cloudVerify'].forEach(i=>{$(i).style.display=inn?'none':'';});
+    ['cloudGoogle','cloudYandex'].forEach(i=>{const e=$(i);if(e)e.style.display=inn?'none':'';});
     ['cloudPush','cloudPull','cloudOut'].forEach(i=>{$(i).style.display=inn?'':'none';});
-    if(inn)say('Вход: '+user.email);
+    if(inn)say('Вход: '+(user.email||user.user_metadata&&user.user_metadata.name||user.id));
   }
 
   async function fetchCloud(){
@@ -82,17 +81,19 @@ const SUPABASE_ANON_KEY='sb_publishable_yVlbF_c_wNxYbLOfnmlb1g_nX_L_JpY';
     }catch(e){say('Облако недоступно: '+(e.message||e));}
   }
 
-  $('cloudSend').onclick=async()=>{
-    const email=$('cloudEmail').value.trim();
-    if(!email){say('Введи email');return;}
-    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
-    say(error?'Не удалось отправить код: '+error.message:'Код отправлен на почту');
-  };
-  $('cloudVerify').onclick=async()=>{
-    const email=$('cloudEmail').value.trim(),token=$('cloudCode').value.trim();
-    const {error}=await sb.auth.verifyOtp({email,token,type:'email'});
-    if(error)say('Код не подошёл: '+error.message);
-  };
+  // Вход идёт через верхнее окно: страницы входа Google и Яндекса нельзя открывать во фрейме.
+  async function oauth(provider){
+    try{
+      say('Переходим к странице входа…');
+      try{if(typeof saveLocal==='function')saveLocal();}catch(e){}
+      const {data,error}=await sb.auth.signInWithOAuth({provider,options:{redirectTo:SITE_URL,skipBrowserRedirect:true}});
+      if(error)throw error;
+      (window.top||window).location.href=data.url;
+    }catch(e){say('Не удалось начать вход: '+(e.message||e));}
+  }
+
+  $('cloudGoogle').onclick=()=>oauth('google');
+  if(ENABLE_YANDEX&&$('cloudYandex'))$('cloudYandex').onclick=()=>oauth('custom:yandex');
   $('cloudOut').onclick=async()=>{await sb.auth.signOut();ready=false;reconciledFor=null;say('Вы вышли из облака');};
   $('cloudPush').onclick=()=>push(true);
   $('cloudPull').onclick=pull;
@@ -101,6 +102,9 @@ const SUPABASE_ANON_KEY='sb_publishable_yVlbF_c_wNxYbLOfnmlb1g_nX_L_JpY';
   sb.auth.onAuthStateChange((ev,session)=>{
     user=session?session.user:null;
     ui();
+    if(user&&window.top!==window){
+      try{window.top.history.replaceState(null,'',window.top.location.pathname);}catch(e){}
+    }
     if(user&&reconciledFor!==user.id){
       reconciledFor=user.id;
       setTimeout(reconcile,0);
