@@ -1,9 +1,9 @@
-// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим при сильном отдалении. Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
+// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим при сильном отдалении (порог как в Factorio: 0.35). Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
 (function(){
 'use strict';
 
 // ——— map-режим ———
-const MAP_ZOOM=0.5; // при зуме ниже этого значения terrain становится картой
+const MAP_ZOOM=0.35; // при зуме ниже этого значения terrain становится картой (как в Factorio)
 const MAP_COLORS={
   water:[29,78,107],
   ironOre:[125,138,153],
