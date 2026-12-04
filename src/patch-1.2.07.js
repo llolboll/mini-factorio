@@ -1,9 +1,10 @@
-// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим при сильном отдалении (порог как в Factorio: 0.35). Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
+// Мини-Factorio 1.2.07 (fixed + map view) — кэш terrain + culling + map-режим по клавише M (как в Factorio) или при zoom<0.35. Спрайт-кэши построек и предметов отключены: они ломали отрисовку из-за подмены window.ctx.
 (function(){
 'use strict';
 
 // ——— map-режим ———
-const MAP_ZOOM=0.35; // при зуме ниже этого значения terrain становится картой (как в Factorio)
+const MAP_ZOOM=0.35;
+window.__mapView=false;
 const MAP_COLORS={
   water:[29,78,107],
   ironOre:[125,138,153],
@@ -17,7 +18,7 @@ function mapColor(t){return MAP_COLORS[t]||MAP_COLORS._default;}
 // ——— кэш terrain ———
 const TC={};
 function tileCanvas(x,y){
-  if(zoom<MAP_ZOOM){
+  if(window.__mapView||zoom<MAP_ZOOM){
     const bx=x&~1,by=y&~1;
     const key='m'+bx+','+by;
     if(TC[key])return TC[key];
@@ -94,6 +95,15 @@ function onScreen(x,y,w,h){
   const px=(x*S-camX)*zoom,py=(y*S-camY)*zoom,sz=(w||1)*S*zoom;
   return px+sz>0&&py+sz>0&&px<canvas.width&&py<canvas.height;
 }
+
+// ——— переключение map-режима клавишей M (как в Factorio) ———
+window.addEventListener('keydown',function(e){
+  const k=(e.key||'').toLowerCase();
+  if(k==='m'||k==='ь'){
+    window.__mapView=!window.__mapView;
+    for(const key in TC)delete TC[key];
+  }
+});
 
 // ——— патчим основной render: terrain через кэш, остальное как было ———
 const _render=render;
