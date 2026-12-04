@@ -1,11 +1,20 @@
-// 1.3.01 — LOD при зуме <= 0.50: поверхность одной размытой текстурой, здания плоскими прямоугольниками, без предметов на конвейерах, деревьев, частиц и деталей.
-// Оборачивает draw() из main.js. При зуме > 0.50 вызывается оригинальная отрисовка без изменений. При любой ошибке — откат на оригинальный draw().
+// 1.3.01 — LOD при зуме <= 0.50 + показ версии.
 (function(){
 'use strict';
+const VERSION='1.3.01';
 const LOW_ZOOM=0.5;
 const COL={ground:[200,160,96],tree:[96,122,54],water:[38,118,132],ironOre:[125,138,153],copperOre:[200,115,63],coal:[40,42,44]};
 const BCOL={belt:'#3a4147',ubelt:'#343d44',pipe:'#2a5f86',miner:'#55606a',furnace:'#6a5446',efurnace:'#4b5a68',assembler:'#3a5068',boiler:'#7b8590',turbine:'#5a8798',pump:'#3d86b3',storage:'#b88442',lab:'#5f7f6c',splitter:'#6b4a1f',inserter:'#c8742a',pole:'#6b4a2b'};
 let tex=null,tctx=null,timg=null,texAt=0;
+function showVersion(){
+  const l=document.createElement('div');
+  l.textContent='v'+VERSION;
+  l.style.cssText='position:fixed;right:8px;bottom:0;font:10px Arial,sans-serif;color:#9fb8c9;opacity:.55;z-index:5;pointer-events:none';
+  document.body.appendChild(l);
+  const h=document.querySelector('#startScreen h1');if(h)h.textContent+=' '+VERSION;
+  const m=document.querySelector('#menuPanel h3');if(m)m.textContent+=' · v'+VERSION;
+}
+showVersion();
 function buildTex(){
   if(!tex){tex=document.createElement('canvas');tex.width=W;tex.height=H;tctx=tex.getContext('2d');timg=tctx.createImageData(W,H);}
   const d=timg.data;
