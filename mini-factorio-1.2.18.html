@@ -10,7 +10,7 @@
 <p style="padding:20px">Загрузка мини-Factorio 1.2.18…</p>
 <script>
 fetch('mini-factorio-1.1.03.html').then(function(r){return r.text();}).then(function(t){
-  t=t.replace('<script src="src/hotbar.js"><\/script>','<script src="src/patch-1.2.06.js"><\/script>\n<script src="src/patch-1.2.07.js"><\/script>\n<script src="src/patch-1.2.08.js"><\/script>\n<script src="src/patch-1.2.09.js"><\/script>\n<script src="src/patch-1.2.10.js"><\/script>\n<script src="src/patch-1.2.11.js"><\/script>\n<script src="src/patch-1.2.12.js"><\/script>\n<script src="src/patch-1.2.13.js"><\/script>\n<script src="src/patch-1.2.14.js"><\/script>\n<script src="src/patch-1.2.15.js"><\/script>\n<script src="src/patch-1.2.16.js"><\/script>\n<script src="src/patch-1.2.18.js"><\/script>\n<script src="src/hotbar.js"><\/script>');
+  t=t.replace('<script src="src/hotbar.js"><\/script>','<script src="src/patch-1.2.06.js"><\/script>\n<script src="src/patch-1.2.07.js"><\/script>\n<script src="src/patch-1.2.08.js"><\/script>\n<script src="src/patch-1.2.09.js"><\/script>\n<script src="src/patch-1.2.10.js"><\/script>\n<script src="src/patch-1.2.11.js"><\/script>\n<script src="src/patch-1.2.12.js"><\/script>\n<script src="src/patch-1.2.13.js"><\/script>\n<script src="src/patch-1.2.14.js"><\/script>\n<script src="src/patch-1.2.15.js"><\/script>\n<script src="src/patch-1.2.16.js"><\/script>\n<script src="src/patch-1.2.18.js"><\/script>\n<script src="src/patch-1.2.19.js"><\/script>\n<script src="src/hotbar.js"><\/script>');
   t=t.replace('<title>Мини-Factorio</title>','<title>Мини-Factorio 1.2.18</title>');
   document.open();document.write(t);document.close();
 }).catch(function(e){document.body.textContent='Не удалось загрузить игру: '+e;});
