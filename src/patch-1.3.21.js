@@ -1,7 +1,8 @@
 // 1.3.21 — админка с кодом доступа (SHA-256). Сам код в репу не кладём — только хеш.
+// 1.3.23 — хеш обновлён под код 000999.
 (function(){
 'use strict';
-const ADMIN_HASH='f8c764769c019ea88a49d84eed412bd4869d633409d946e9bf16700e552d15a9';
+const ADMIN_HASH='7a6a7bdfdc75d493c1893ae45b8e74a6f1ef5fad27e63e01e142fc75cc2bbcd5';
 let open=false,authed=false;
 const btn=document.createElement('button');btn.textContent='Админка';
 btn.style.cssText='position:fixed;top:8px;right:8px;z-index:9999;padding:6px 10px;background:#12202b;color:#7fd4ff;border:1px solid #7fd4ff;border-radius:8px;cursor:pointer';
@@ -13,7 +14,7 @@ function toast(m){try{if(window.__mf&&window.__mf.toast)window.__mf.toast(m);els
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 btn.onclick=()=>{open=!open;panel.style.display=open?'flex':'none';if(open){authed?renderAdmin():renderLogin();}};
 function el(t,f){const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:6px;background:#1d3a4d;color:#7fd4ff;border:1px solid #7fd4ff;border-radius:6px;cursor:pointer';b.onclick=f;panel.appendChild(b);}
-function renderLogin(){panel.innerHTML='';const i=document.createElement('input');i.type='password';i.placeholder='Код админки';i.style.cssText='padding:6px;border-radius:6px;border:1px solid #7fd4ff;background:#0b1620;color:#e8f1ff';panel.appendChild(i);const b=document.createElement('button');b.textContent='Войти';b.style.cssText='padding:6px;background:#1d3a4d;color:#7fd4ff;border:1px solid #7fd4ff;border-radius:6px;cursor:pointer';b.onclick=async()=>{if(await sha(i.value)===ADMIN_HASH){authed=true;renderAdmin();}else toast('Неверный код');};panel.appendChild(b);}
+function renderLogin(){panel.innerHTML='';const i=document.createElement('input');i.type='password';i.placeholder='Код админки';i.style.cssText='padding:6px;border-radius:6px;border:1px solid #7fd4ff;background:#0b1620;color:#e8f1ff';panel.appendChild(i);const b=document.createElement('button');b.textContent='Войти';b.style.cssText='padding:6px;background:#1d3a4d;color:#7fd4ff;border:1px solid #7fd4ff;border-radius:6px;cursor:pointer';b.onclick=async()=>{if(await sha(i.value)===ADMIN_HASH){authed=true;window.__mfAdmin=true;renderAdmin();}else toast('Неверный код');};panel.appendChild(b);}
 function addRes(item,n){try{if(window.__mf&&window.__mf.add){window.__mf.add(item,n);toast('+'+n+' '+item);}else toast('Нет forceAdd');}catch(e){toast('Ошибка: '+e);}}
 function unlockAll(){try{if(window.__mf&&window.__mf.unlocked){Object.keys(window.__mf.unlocked).forEach(k=>window.__mf.unlocked[k]=true);toast('Все исследования открыты');}else toast('Нет unlocked');}catch(e){toast('Ошибка: '+e);}}
 function clearInv(){try{if(window.__mf&&window.__mf.inv){Object.keys(window.__mf.inv()).forEach(k=>window.__mf.inv()[k]=0);toast('Инвентарь очищен');}else toast('Нет inv');}catch(e){toast('Ошибка: '+e);}}
