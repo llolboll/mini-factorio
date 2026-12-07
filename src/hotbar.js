@@ -115,6 +115,11 @@
   bar.appendChild(tools);
   document.body.appendChild(bar);
 
+  // 1.3.20 — на мобильных хотбар скрыт напрямую (гарантированно, независимо от CSS).
+  if(('ontouchstart' in window)||(navigator.maxTouchPoints>0)){
+    bar.style.display='none';
+  }
+
   const cat=document.createElement('div');
   cat.id='hbCatalog';cat.className='panel';
   cat.innerHTML='<h3>Выбери здание для слота</h3><div class="hb-grid"></div><div class="hb-actions"><button class="tbtn" id="hbClear">Очистить слот</button><button class="tbtn" id="hbClose">Закрыть</button></div>';
