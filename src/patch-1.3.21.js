@@ -1,5 +1,6 @@
 // 1.3.21 — админка с кодом доступа (SHA-256). Сам код в репу не кладём — только хеш.
 // 1.3.23 — хеш обновлён под код 000999.
+// 1.3.25 — кнопка «Тест-режим» добавляется в renderAdmin (не стирается после входа).
 (function(){
 'use strict';
 const ADMIN_HASH='7a6a7bdfdc75d493c1893ae45b8e74a6f1ef5fad27e63e01e142fc75cc2bbcd5';
@@ -36,6 +37,7 @@ el('Очистить инвентарь',clearInv);
 el('Убить врагов',killEnemies);
 el('Сохранить',saveGame);
 el('Загрузить',loadGame);
+if(typeof window.__mfTestMode==='function')el('Тест-режим',window.__mfTestMode);
 const fps=document.createElement('div');fps.id='admFps';fps.style.cssText='font-size:12px;color:#9fb8c9';panel.appendChild(fps);
 let frames=0,last=performance.now();function loop(now){frames++;if(now-last>=1000){fps.textContent='FPS: '+frames;frames=0;last=now;}requestAnimationFrame(loop);}requestAnimationFrame(loop);
 }
