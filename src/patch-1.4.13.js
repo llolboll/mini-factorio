@@ -10,6 +10,7 @@
 //   • счётчики обновляются только при изменении числа;
 //   • подсказка обновляется при смене клетки под курсором или раз в 120 мс.
 // Особые клетки (вода, камень, нефть и любые новые типы) рисуются прежними функциями. Выключить для сравнения: window.__mfFastRender=false.
+// Для напольных плиток (patch-1.4.14): window.__mfFloorPaint(g,x,y,px,py) дорисовывает плитку поверх земли в чанке, __mfInvalidateTile/__mfInvalidateAll перерисовывают клетки.
 (function(){
 'use strict';
 const need=['draw','drawTerrain','updateHUD','updateInfoPanel'];
@@ -37,7 +38,7 @@ function setLod(){
   sc=s;cap=s===1?150:(s===0.5?400:900);
   chunks.clear();
 }
-function paintTile(g,x,y,px,py){
+function paintBase(g,x,y,px,py){
   const t=grid[y][x].type;
   const v=hsh(x,y,0),v2=hsh(x>>2,y>>2,1);
   const sr=Math.round(198+v*10+v2*14),sg=Math.round(158+v*10+v2*12),sb=Math.round(94+v*8+v2*8);
@@ -60,6 +61,10 @@ function paintTile(g,x,y,px,py){
     g.closePath();g.fillStyle=cfg[0];g.fill();
     g.beginPath();g.arc(rx-rr_*.25,ry-rr_*.3,rr_*.35,0,Math.PI*2);g.fillStyle=cfg[1];g.fill();
   }
+}
+function paintTile(g,x,y,px,py){
+  paintBase(g,x,y,px,py);
+  if(window.__mfFloorPaint)window.__mfFloorPaint(g,x,y,px,py);
 }
 function getChunk(cx,cy){
   const key=cy*8192+cx;
@@ -100,6 +105,11 @@ function drawChunk(cx,cy){
   const L=Math.round(px),T=Math.round(py),R=Math.round(px+CS*zoom),B=Math.round(py+CS*zoom);
   ctx.drawImage(c.cv,0,0,c.cv.width,c.cv.height,L,T,R-L,B-T);
 }
+window.__mfInvalidateTile=function(x,y){
+  const c=chunks.get((y>>4)*8192+(x>>4));
+  if(c)c.t[(y&15)*CT+(x&15)]=undefined;
+};
+window.__mfInvalidateAll=function(){chunks.clear();};
 function drawWaterLow(x,y){
   const sz=S*zoom,px=(x*S-camX)*zoom,py=(y*S-camY)*zoom,v=hsh(x,y,0);
   ctx.fillStyle='rgb('+(38+Math.round(v*8))+','+(118+Math.round(v*10))+','+(132+Math.round(v*10))+')';
