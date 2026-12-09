@@ -1,6 +1,7 @@
-// 5.02 — курсоры и позиции игроков в сетевой игре. Подключается ДО patch-5.01.js: перехватывает создание канала комнаты
-// (supabase.createClient -> client.channel) и вешает на него отдельное событие 'c', не трогая логику 5.01.
+// 5.02 — курсоры и позиции игроков в сетевой игре. Подключается ДО patch-5.04.js: перехватывает создание канала комнаты
+// (supabase.createClient -> client.channel) и вешает на него отдельное событие 'c', не трогая логику сети.
 // Рисуется: цветная рамка клетки под курсором + имя, метка центра экрана игрока (за кадром — стрелка на краю экрана).
+// 5.06: курсоры подписываются в канал под тем же id, что и в списке присутствия (window.__mfNet.myId), имя берётся из window.__mfNameOf(id, роль).
 (function(){
 'use strict';
 if(!window.supabase||typeof window.supabase.createClient!=='function'){console.warn('5.02: нет supabase-js, курсоров не будет');return;}
@@ -27,7 +28,7 @@ window.supabase.createClient=function(){
   }
   return c;
 };
-const myId=Math.random().toString(36).slice(2,10);
+const fallbackId=Math.random().toString(36).slice(2,10);
 const net=()=>window.__mfNet;
 function sendCur(){
   const n=net();
@@ -36,7 +37,7 @@ function sendCur(){
   const k=mouseX+','+mouseY+','+cx+','+cy,now=performance.now();
   if(k===lastCur&&now-lastCurT<1500)return;
   lastCur=k;lastCurT=now;
-  netCh.send({type:'broadcast',event:'c',payload:{from:myId,x:mouseX,y:mouseY,cx,cy,r:n.role()}});
+  netCh.send({type:'broadcast',event:'c',payload:{from:n.myId||fallbackId,x:mouseX,y:mouseY,cx,cy,r:n.role()}});
 }
 setInterval(()=>{try{sendCur();}catch(e){}},120);
 function hue(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))%360;return h;}
@@ -44,13 +45,18 @@ function tag(txt,x,y,col){
   ctx.font='bold 12px Arial';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';
   ctx.strokeText(txt,x,y);ctx.fillStyle=col;ctx.fillText(txt,x,y);
 }
+function nameOf(id,r){
+  let n=null;
+  try{if(typeof window.__mfNameOf==='function')n=window.__mfNameOf(id,r);}catch(e){}
+  return n||(r==='host'?'Хост':'Гость '+id.slice(0,2));
+}
 function drawCursors(){
   const now=performance.now(),sz=S*zoom,cw=canvas.width,chh=canvas.height,m=18;
   ctx.save();
   ctx.setTransform(1,0,0,1,0,0);
   peers.forEach((p,id)=>{
     if(now-p.t>5000){peers.delete(id);return;}
-    const col='hsl('+hue(id)+',85%,62%)',name=p.r==='host'?'Хост':'Гость '+id.slice(0,2);
+    const col='hsl('+hue(id)+',85%,62%)',name=nameOf(id,p.r);
     if(p.x>=0&&p.y>=0){
       const px=(p.x*S-camX)*zoom,py=(p.y*S-camY)*zoom;
       if(px>-sz&&py>-sz&&px<cw&&py<chh){
