@@ -2,6 +2,7 @@
 // • Постройка (в том числе каменный пол) — короткий глухой «стук», снос — «шорох», клик по кнопке интерфейса — тихий тик.
 // • В меню игры раздел «🔊 Звуки»: вкл/выкл и громкость (запоминаются). Музыка настраивается отдельно.
 // • При перетаскивании (зажатая ЛКМ) звуки не чаще раза в ~60 мс, чтобы не было трещотки.
+// 1.4.38: у window.__mfSfx добавлены setOn, getVol, setVol (для плашек в меню).
 (function(){
 'use strict';
 const AC=window.AudioContext||window.webkitAudioContext;
@@ -120,5 +121,11 @@ if(typeof removeAt==='function'){
   else if(sg)menu.insertBefore(box,sg);
   else menu.appendChild(box);
 })();
-window.__mfSfx={play:sfx,isOn:()=>on};
+window.__mfSfx={
+  play:sfx,
+  isOn:()=>on,
+  setOn:v=>{on=!!v;save();if(on)ensure();},
+  getVol:()=>vol,
+  setVol:v=>{vol=Math.max(0,Math.min(1,+v||0));save();if(ensure())applyVol();}
+};
 })();
