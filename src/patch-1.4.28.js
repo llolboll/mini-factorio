@@ -1,7 +1,7 @@
 // 1.4.28 — фоновая музыка: спокойный генеративный эмбиент прямо в браузере (Web Audio), без файлов и авторских прав.
 // Пэды на аккордах Am–F–C–G (по 8 секунд), тихий бас и редкие нотки с эхом — каждый раз играет немного по-разному.
-// Кнопка «🎵 Музыка» (вкл/выкл) и ползунок громкости рядом с кнопками справа внизу; настройки запоминаются.
-// Браузеры запрещают звук до первого нажатия, поэтому музыка стартует при первом клике/касании. При сворачивании вкладки пауза.
+// Управление (вкл/выкл и громкость) — в меню игры, см. патч 1.4.29; настройки запоминаются.
+// Браузеры запрещают звук до первого нажатия, поэтому музыка стартует при первом клике/касании. При сворачивании вкладки музыка продолжает играть.
 (function(){
 'use strict';
 const AC=window.AudioContext||window.webkitAudioContext;
@@ -92,27 +92,14 @@ function start(){
   window.addEventListener(ev,h,{once:true,passive:true});
 });
 document.addEventListener('visibilitychange',()=>{
-  if(!ctx)return;
-  if(document.hidden)ctx.suspend();else if(on||true)ctx.resume();
+  if(ctx&&!document.hidden)ctx.resume();
 });
-
-// ——— интерфейс ———
-const box=document.getElementById('controls');
-const btn=document.createElement('button');
-const slider=document.createElement('input');
-slider.type='range';slider.min='0';slider.max='100';slider.value=String(Math.round(vol*100));
-slider.title='Громкость музыки';
-slider.style.cssText='width:70px;vertical-align:middle;margin-left:6px';
-function label(){btn.textContent=on?'🎵 Музыка':'🔇 Музыка';btn.title=on?'Выключить музыку':'Включить музыку';}
-btn.onclick=()=>{on=!on;save();start();applyVol();label();};
-slider.oninput=()=>{vol=slider.value/100;save();start();applyVol();};
-['mousedown','touchstart','wheel'].forEach(ev=>{btn.addEventListener(ev,e=>e.stopPropagation(),{passive:true});slider.addEventListener(ev,e=>e.stopPropagation(),{passive:true});});
-label();
-if(box){box.appendChild(btn);box.appendChild(slider);}
-else{
-  const wrap=document.createElement('div');
-  wrap.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(10,20,30,.8)';
-  wrap.appendChild(btn);wrap.appendChild(slider);document.body.appendChild(wrap);
-}
-window.__mfMusic={start,toggle:()=>btn.onclick()};
+window.__mfMusic={
+  start,
+  isOn:()=>on,
+  setOn:v=>{on=!!v;save();start();applyVol();},
+  toggle:()=>{on=!on;save();start();applyVol();return on;},
+  getVol:()=>vol,
+  setVol:v=>{vol=Math.max(0,Math.min(1,+v||0));save();start();applyVol();}
+};
 })();
