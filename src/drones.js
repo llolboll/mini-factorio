@@ -1,11 +1,13 @@
-// 6.29 — стены и дроны. Стена (камень) — блок с прочностью; дроны не могут пролететь через стены (над ними «невидимая стена»), поэтому сначала ломают их, а потом добираются до турелей.
+// 6.30 — стены и дроны. Стена (камень) — блок с прочностью; дроны не могут пролететь через стены (над ними «невидимая стена»), поэтому сначала ломают их, а потом добираются до турелей.
 // • Стена: рецепт «5 камня → 2 стены» (инвентарь → Логистика), инструмент «Стена» (его можно положить в хотбар). Прочность 300, ломается и чинится как остальные здания (руины, 🔧).
 // • Улья: враги-дроны живут в ульях в 40–70 клетках от базы. Улей 400 прочности, турели могут стрелять по нему. Улья появляются, когда на базе уже есть 12+ построек (мирный режим их отключает).
 // • Стая: от 5 до 10 дронов, собираются у улья (по одному вылетают), затем строем идут к точке сбора в 10 клетках от цели и ждут отставших, после чего атакуют все вместе.
 //   Роли: разведчик (быстрый, хрупкий), боец (основная масса), таранщик (медленный, крепкий, ×2.5 урона по стенам, в стае от 6 дронов).
 //   Тактика: цель стаи — ближайшая постройка, турели в приоритете, ленты и трубы в последнюю очередь. Если на линии до цели есть стена — все бьют стену. Стрелять сквозь стену по турели дроны не могут (нет «линии огня»).
 //   Если дрон упёрся в стену, стая запоминает её как преграду и ломает. Когда в стае остаётся ≤ 1/3 и таранщиков нет, она отступает к улью. Если ударить по улью, он выпускает защитную стаю из 5 дронов.
-// • Бой считает только хост (и одиночная игра). Улья и дроны не сохраняются: после загрузки мира улья появляются заново. Тестовая кнопка «🐝 Стая дронов сейчас» — в меню по Esc.
+// • 6.30: улья и летящие стаи сохраняются в мир (поле mfDz в сохранении); гостю хост шлёт позиции дронов и ульев ~7 раз в секунду (только отрисовка, бой считает хост);
+//   улья и дроны видны на миникарте и большой карте (слой «🐝 Улья и дроны»); у уже построенных турелей прочность поднимается до 120.
+// • Бой считает только хост (и одиночная игра). Тестовая кнопка «🐝 Стая дронов сейчас» — в меню по Esc.
 (function(){
 'use strict';
 const mf=window.__mf,C=window.__mfCombat;
@@ -15,8 +17,10 @@ if(!mf||!C||!C.HP||typeof step!=='function'||typeof draw!=='function'||typeof ad
 const $=id=>document.getElementById(id);
 const N=window.__mfNet;
 const guest=()=>{try{return !!(N&&N.role&&N.role()==='guest');}catch(e){return false;}};
+const isHost=()=>{try{return !!(N&&N.role&&N.role()==='host'&&N.players()>1);}catch(e){return false;}};
 const WALL='wall';
 const toast=m=>{try{mf.toast(m);}catch(e){}};
+const alertAll=m=>{toast(m);try{if(isHost()&&N.msg)N.msg('dzt',m);}catch(e){}};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
 // ——— стена: предмет, рецепт, инструмент ———
@@ -124,10 +128,12 @@ const TYPES={
   fighter:{hp:30,spd:2.5,dmg:5,cd:1,rng:3.4,r:.26,wm:1,sz:.26,col:'#e05a5a'},
   breacher:{hp:80,spd:1.7,dmg:10,cd:1.2,rng:2.6,r:.34,wm:2.5,sz:.36,col:'#ff9a3c'}
 };
+const ROLES=['scout','fighter','breacher'];
 const PEN={turret:-10,belt:14,ubelt:14,pipe:14,undergroundPipe:14,splitter:10,inserter:8,pole:6};
 const GRACE=6*60*TPS;
-let age=0,hiveTimer=0,peaceSeen=false;
+let age=0,hiveTimer=0,peaceSeen=false,idc=0;
 const hives=[],swarms=[],drones=[],fx=[];
+const remote={hives:[],drones:[],rt:0},gH=new Map(),gD=new Map();
 const sec=n=>Math.round(n*TPS);
 const center=b=>({x:b.x+(b.w||1)/2,y:b.y+(b.h||1)/2});
 function rectDist(px,py,b){
@@ -162,8 +168,8 @@ function removeDrone(d,silent){
   if(!silent)fx.push({x:d.x,y:d.y,t:age,c:TYPES[d.role].col});
 }
 function mkDrone(sw,role){
-  const T=TYPES[role],h=sw.hive,a=Math.random()*6.283;
-  const d={kind:'drone',role,sw,x:h.x+Math.cos(a)*1.6,y:h.y+Math.sin(a)*1.6,hp:T.hp,maxhp:T.hp,cd:Math.floor(Math.random()*TPS),
+  const T=TYPES[role],h=sw.hive,a=Math.random()*6.283,bx=h?h.x:sw.lx,by=h?h.y:sw.ly;
+  const d={kind:'drone',id:++idc,role,sw,x:bx+Math.cos(a)*1.6,y:by+Math.sin(a)*1.6,hp:T.hp,maxhp:T.hp,cd:Math.floor(Math.random()*TPS),
     ang:a,off:Math.random()*6.283,orb:1.5+Math.random()*1.8,r:T.r,rot:Math.random()*6.283,
     onDeath:dd=>{removeDrone(dd,false);}};
   C.addTarget(d);drones.push(d);sw.members.push(d);return d;
@@ -173,9 +179,9 @@ function mkSwarm(h,size,instant){
   for(let i=0;i<nB;i++)roles.push('breacher');
   for(let i=0;i<nS;i++)roles.push('scout');
   while(roles.length<size)roles.push('fighter');
-  const sw={hive:h,size,roles,state:'gather',members:[],spawned:0,lx:h.x,ly:h.y,obj:null,target:null,breach:null,breachUntil:0,
+  const sw={hive:h,size,roles,state:'gather',members:[],spawned:0,lx:h?h.x:0,ly:h?h.y:0,obj:null,target:null,breach:null,breachUntil:0,
     rally:null,t0:age,waitT:0,evalT:0,objT:0,retreated:false,instant:!!instant,total:size};
-  swarms.push(sw);h.swarm=sw;return sw;
+  swarms.push(sw);if(h)h.swarm=sw;return sw;
 }
 function intervalTicks(){return sec(Math.max(110,260-buildings.length*.6)*rnd(.85,1.15));}
 function startSwarm(h,opts){
@@ -183,8 +189,7 @@ function startSwarm(h,opts){
   opts=opts||{};
   const threat=Math.min(5,Math.floor(buildings.length/80));
   const size=opts.size||Math.max(5,Math.min(10,5+threat+(Math.random()<.5?1:0)));
-  const sw=mkSwarm(h,size,opts.instant);
-  return sw;
+  return mkSwarm(h,size,opts.instant);
 }
 function pickObjective(sw){
   const L={x:sw.lx,y:sw.ly};let best=null,bs=1e9;
@@ -240,6 +245,7 @@ function updDrone(d,sw){
   d.rot+=.5;if(d.cd>0)d.cd--;
   const h=sw.hive;
   if(sw.state==='gather'){
+    if(!h)return;
     d.ang+=.025;steer(d,h.x+Math.cos(d.ang)*d.orb,h.y+Math.sin(d.ang)*d.orb,.8,.05);return;
   }
   if(sw.state==='retreat'){
@@ -277,6 +283,7 @@ function updSwarm(sw){
   sw.members=sw.members.filter(d=>d.hp>0&&drones.indexOf(d)>=0);
   const nAlive=sw.members.length;
   if(sw.state==='gather'){
+    if(!h){finish(sw,false);return;}
     sw.lx=h.x;sw.ly=h.y;
     if(sw.spawned<sw.size&&(sw.instant||(age-sw.t0)%sec(.6)===0)){
       const n=sw.instant?sw.size-sw.spawned:1;
@@ -290,13 +297,13 @@ function updSwarm(sw){
       sw.state='march';sw.waitT=0;
       const dirs=['востока','юго-востока','юга','юго-запада','запада','северо-запада','севера','северо-востока'];
       const ang=Math.atan2(h.y-oc.y,h.x-oc.x),ix=((Math.round(ang/(Math.PI/4))%8)+8)%8;
-      toast('⚠ Стая из '+sw.size+' дронов летит с '+dirs[ix]);
+      alertAll('⚠ Стая из '+sw.size+' дронов летит с '+dirs[ix]);
     }
     return;
   }
   if(nAlive===0){finish(sw,sw.retreated);return;}
   if(sw.state==='march'){
-    const cen=centroid(sw);let sum=0;
+    let sum=0;
     for(const d of sw.members)sum+=Math.hypot(d.x-sw.lx,d.y-sw.ly);
     const avg=sum/nAlive,q=dirTo({x:sw.lx,y:sw.ly},sw.rally.x,sw.rally.y);
     if(q.l>.6&&avg<4.5){const v=1.75/TPS*1.1;sw.lx+=q.dx*Math.min(v,q.l);sw.ly+=q.dy*Math.min(v,q.l);}
@@ -312,7 +319,6 @@ function updSwarm(sw){
     if(age>=sw.evalT){pickTarget(sw);sw.evalT=age+20;}
     const hasB=sw.members.some(d=>d.role==='breacher');
     if(!sw.retreated&&sw.hive&&hives.indexOf(sw.hive)>=0&&nAlive<=Math.ceil(sw.total/3)&&!hasB){sw.state='retreat';sw.retreated=true;}
-    if(!sw.obj&&nAlive>0){/* целей нет — стая кружит */}
   }
   if(sw.state==='retreat'){const cen=centroid(sw);sw.lx=cen.x;sw.ly=cen.y;}
 }
@@ -339,17 +345,23 @@ function baseCenter(){
   if(n)return{x:x/n,y:y/n};
   return{x:(camX+canvas.width/zoom/2)/S,y:(camY+canvas.height/zoom/2)/S};
 }
-function makeHive(r0,r1,center0){
-  const c=center0||baseCenter(),p=findHiveSpot(c.x,c.y,r0,r1);
-  if(!p)return null;
-  const h={kind:'hive',x:p.x,y:p.y,hp:400,maxhp:400,swarm:null,next:Math.max(GRACE,age+sec(rnd(60,120))),defNext:0,seed:Math.random()*10,lastHp:400,
+function mkHive(x,y,o){
+  o=o||{};
+  const hp0=o.hp||400;
+  const h={kind:'hive',id:++idc,x,y,hp:hp0,maxhp:400,swarm:null,next:o.next!==undefined?age+o.next:Math.max(GRACE,age+sec(rnd(60,120))),defNext:0,
+    seed:Number.isFinite(o.seed)?o.seed:Math.random()*10,lastHp:hp0,
     onDeath:hv=>{
       const i=hives.indexOf(hv);if(i>=0)hives.splice(i,1);
       if(hv.swarm){hv.swarm.hive=null;if(hv.swarm.state==='gather')finish(hv.swarm,false);}
       fx.push({x:hv.x,y:hv.y,t:age,c:'#c05ad0',big:1});
-      toast('🐝 Улей уничтожен!');hiveTimer=age+sec(120);
+      alertAll('🐝 Улей уничтожен!');hiveTimer=age+sec(120);
     }};
   C.addTarget(h);hives.push(h);return h;
+}
+function makeHive(r0,r1,center0){
+  const c=center0||baseCenter(),p=findHiveSpot(c.x,c.y,r0,r1);
+  if(!p)return null;
+  return mkHive(p.x,p.y);
 }
 function hiveTick(){
   const want=Math.max(1,Math.min(4,1+Math.floor(buildings.length/70)));
@@ -370,9 +382,18 @@ function clearAll(){
   for(const h of hives.slice()){const t=C.targets.indexOf(h);if(t>=0)C.targets.splice(t,1);}
   hives.length=0;swarms.length=0;fx.length=0;
 }
+function pack(){
+  return{h:hives.map(h=>[h.id,+h.x.toFixed(1),+h.y.toFixed(1),Math.round(h.hp)]),
+    d:drones.map(d=>[d.id,+d.x.toFixed(2),+d.y.toFixed(2),ROLES.indexOf(d.role),Math.round(d.hp)])};
+}
 function droneTick(){
   age++;
-  if(C.peaceful){if(!peaceSeen){clearAll();peaceSeen=true;}return;}
+  if(age%TPS===0)for(const b of buildings)if(b.type==='turret'&&b.maxhp&&b.maxhp<120){b.hp=Math.min(120,b.hp/b.maxhp*120);b.maxhp=120;}
+  if(C.peaceful){
+    if(!peaceSeen){clearAll();peaceSeen=true;}
+    if(age%8===0&&isHost()&&N.msg)N.msg('dz',pack());
+    return;
+  }
   if(peaceSeen){peaceSeen=false;hiveTimer=age+sec(30);}
   for(const b of buildings)if(b.type===WALL&&b.hit&&age-b.hit>20)b.hit=0;
   hiveTick();
@@ -381,11 +402,102 @@ function droneTick(){
     for(const d of sw.members.slice())updDrone(d,sw);
   }
   while(fx.length&&age-fx[0].t>30)fx.shift();
+  if(age%4===0&&isHost()&&N.msg)N.msg('dz',pack());
 }
+
+// ——— сохранение в мир ———
+function saveState(){
+  if(!hives.length&&!swarms.length)return null;
+  const sw=[];
+  for(const s of swarms){
+    const hx=hives.indexOf(s.hive);
+    if(hx<0&&s.state==='gather')continue;
+    sw.push({h:hx,size:s.size,total:s.total,state:s.state,ret:s.retreated?1:0,lx:+s.lx.toFixed(2),ly:+s.ly.toFixed(2),rally:s.rally,roles:s.roles,spawned:s.spawned,
+      m:s.members.map(d=>[d.role,+d.x.toFixed(2),+d.y.toFixed(2),Math.round(d.hp)])});
+  }
+  return{v:1,hives:hives.map(h=>({x:h.x,y:h.y,hp:Math.round(h.hp),n:Math.max(0,h.next-age),s:+h.seed.toFixed(3)})),swarms:sw,ht:Math.max(0,hiveTimer-age)};
+}
+function loadState(d){
+  clearAll();
+  if(!d||!Array.isArray(d.hives))return;
+  const ok=v=>typeof v==='number'&&isFinite(v);
+  const hv=d.hives.slice(0,8).map(o=>(o&&ok(o.x)&&ok(o.y))?mkHive(o.x,o.y,{hp:Math.max(1,Math.min(400,ok(o.hp)?o.hp:400)),next:ok(o.n)?Math.max(0,o.n):undefined,seed:ok(o.s)?o.s:undefined}):null);
+  hiveTimer=age+(ok(d.ht)?Math.max(0,d.ht):0);
+  const STATES=['gather','march','assault','retreat'];
+  for(const o of (Array.isArray(d.swarms)?d.swarms:[]).slice(0,8)){
+    if(!o||STATES.indexOf(o.state)<0)continue;
+    const h=hv[o.h]||null;
+    if(!h&&o.state==='gather')continue;
+    if(h&&h.swarm)continue;
+    const roles=(Array.isArray(o.roles)?o.roles:[]).filter(r=>ROLES.indexOf(r)>=0).slice(0,10);
+    if(!roles.length)continue;
+    const sw=mkSwarm(h,Math.max(roles.length,Math.min(10,o.size|0)),false);
+    sw.roles=roles;sw.total=Math.max(1,Math.min(10,(o.total|0)||roles.length));sw.state=o.state;sw.retreated=!!o.ret;
+    if(ok(o.lx)&&ok(o.ly)){sw.lx=o.lx;sw.ly=o.ly;}
+    sw.spawned=Math.max(0,Math.min(roles.length,o.spawned|0));
+    sw.t0=age-sw.spawned*sec(.6);
+    if(o.rally&&ok(o.rally.x)&&ok(o.rally.y))sw.rally={x:o.rally.x,y:o.rally.y};
+    for(const m of (Array.isArray(o.m)?o.m:[]).slice(0,10)){
+      if(!Array.isArray(m)||ROLES.indexOf(m[0])<0||!ok(m[1])||!ok(m[2]))continue;
+      const dd=mkDrone(sw,m[0]);dd.x=m[1];dd.y=m[2];dd.hp=Math.max(1,Math.min(TYPES[m[0]].hp,ok(m[3])?m[3]:TYPES[m[0]].hp));
+    }
+    if(sw.state==='march'&&!sw.rally)sw.state='assault';
+    if(sw.state!=='gather'&&!sw.members.length)finish(sw,false);
+  }
+}
+const _snap=snapshot;
+snapshot=function(){
+  const s=_snap.apply(this,arguments);
+  try{const z=saveState();if(z)s.mfDz=z;else delete s.mfDz;}catch(e){}
+  return s;
+};
+const _rs=restoreSave;
+restoreSave=function(d){
+  const r=_rs.apply(this,arguments);
+  try{loadState(d&&d.mfDz);}catch(e){console.warn('6.30 load',e);}
+  return r;
+};
+if(typeof startGame==='function'){
+  const _sg=startGame;
+  startGame=function(){try{clearAll();}catch(e){}return _sg.apply(this,arguments);};
+}
+
+// ——— гость: состояние дронов от хоста ———
+if(N&&typeof N.onMsg==='function'){
+  N.onMsg('dz',(from,d)=>{
+    if(!guest()||!d||!Array.isArray(d.h)||!Array.isArray(d.d))return;
+    remote.hives=d.h.slice(0,10);remote.drones=d.d.slice(0,60);remote.rt=performance.now();
+  });
+  N.onMsg('dzt',(from,t)=>{if(guest()&&typeof t==='string')toast(t.slice(0,120));});
+}
+function syncRemote(){
+  const fresh=performance.now()-remote.rt<2500;
+  const seenH=new Set(),seenD=new Set();
+  if(fresh){
+    for(const a of remote.hives){
+      if(!Array.isArray(a)||!isFinite(a[1])||!isFinite(a[2]))continue;
+      let h=gH.get(a[0]);if(!h){h={kind:'hive',x:a[1],y:a[2],maxhp:400,seed:a[0]%10};gH.set(a[0],h);}
+      h.hp=a[3];seenH.add(a[0]);
+    }
+    for(const a of remote.drones){
+      if(!Array.isArray(a)||!isFinite(a[1])||!isFinite(a[2])||!ROLES[a[3]])continue;
+      let d=gD.get(a[0]);
+      if(!d){d={kind:'drone',role:ROLES[a[3]],x:a[1],y:a[2],off:a[0]*1.7,rot:0};gD.set(a[0],d);}
+      d.tx=a[1];d.ty=a[2];d.hp=a[4];d.maxhp=TYPES[d.role].hp;seenD.add(a[0]);
+    }
+  }
+  for(const k of Array.from(gH.keys()))if(!seenH.has(k))gH.delete(k);
+  for(const k of Array.from(gD.keys()))if(!seenD.has(k))gD.delete(k);
+  for(const d of gD.values()){d.x+=(d.tx-d.x)*.35;d.y+=(d.ty-d.y)*.35;d.rot+=.5;}
+}
+const viewHives=()=>guest()?Array.from(gH.values()):hives;
+const viewDrones=()=>guest()?Array.from(gD.values()):drones;
+
 const _step=step;
 step=function(){
   const r=_step.apply(this,arguments);
   if(!guest()){try{droneTick();}catch(e){console.warn('6.29 step',e);}}
+  else age++;
   return r;
 };
 
@@ -448,9 +560,10 @@ draw=function(){
   try{r=_draw.apply(this,arguments);}finally{for(const t of hid)C.targets.push(t);}
   try{
     drawWalls();
+    if(guest())syncRemote();
     const sz=S*zoom,cw=canvas.width,ch=canvas.height;
-    for(const h of hives){const px=(h.x*S-camX)*zoom,py=(h.y*S-camY)*zoom;if(px>-sz*3&&py>-sz*3&&px<cw+sz*3&&py<ch+sz*3)drawHive(h,sz);}
-    for(const d of drones){const px=(d.x*S-camX)*zoom,py=(d.y*S-camY)*zoom;if(px>-sz&&py>-sz&&px<cw+sz&&py<ch+sz)drawDrone(d,sz);}
+    for(const h of viewHives()){const px=(h.x*S-camX)*zoom,py=(h.y*S-camY)*zoom;if(px>-sz*3&&py>-sz*3&&px<cw+sz*3&&py<ch+sz*3)drawHive(h,sz);}
+    for(const d of viewDrones()){const px=(d.x*S-camX)*zoom,py=(d.y*S-camY)*zoom;if(px>-sz&&py>-sz&&px<cw+sz&&py<ch+sz)drawDrone(d,sz);}
     for(const f of fx){
       const k=(age-f.t)/(f.big?30:14);if(k>1)continue;
       const px=(f.x*S-camX)*zoom,py=(f.y*S-camY)*zoom;
@@ -467,6 +580,7 @@ draw=function(){
   const btn=document.createElement('button');
   btn.className='tbtn';btn.id='mfDroneBtn';btn.textContent='🐝 Стая дронов сейчас (тест)';
   btn.onclick=()=>{
+    if(guest()){toast('В сетевой игре стаю выпускает хост');return;}
     if(C.peaceful){toast('Включён мирный режим — выключи его, чтобы выпустить стаю');return;}
     const c=baseCenter();
     let h=hives.find(x=>!x.swarm);
@@ -481,5 +595,50 @@ draw=function(){
   ['mousedown','touchstart','pointerdown'].forEach(ev=>btn.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 })();
 
-window.__mfDrones={hives,swarms,drones,TYPES,startSwarm,makeHive,clearAll,get age(){return age;},placeWall,firstWallOnRay};
+// ——— миникарта и большая карта ———
+(function(){
+  const mm=$('minimap');
+  if(mm){
+    const ov=document.createElement('canvas');ov.width=160;ov.height=90;
+    ov.style.cssText='position:absolute;left:3px;top:3px;width:calc(100% - 6px);height:auto;aspect-ratio:160/90;pointer-events:none;image-rendering:pixelated;border-radius:6px;z-index:1';
+    mm.appendChild(ov);
+    const g=ov.getContext('2d');
+    setInterval(()=>{
+      if(mm.style.display==='none')return;
+      g.clearRect(0,0,160,90);
+      const hs=viewHives(),ds=viewDrones();
+      if(!hs.length&&!ds.length)return;
+      const ox=Math.floor((camX+canvas.width/zoom/2)/S)-80,oy=Math.floor((camY+canvas.height/zoom/2)/S)-45;
+      for(const d of ds){
+        const x=d.x-ox,y=d.y-oy;if(x<0||y<0||x>=160||y>=90)continue;
+        const big=d.role==='breacher';
+        g.fillStyle=big?'#ff9a3c':'#ff4a4a';g.fillRect(Math.floor(x),Math.floor(y),big?2:1,big?2:1);
+      }
+      const blink=(Date.now()>>8)&1;
+      for(const h of hs){
+        let x=h.x-ox,y=h.y-oy;const inside=x>=2&&y>=2&&x<158&&y<88;
+        x=Math.max(3,Math.min(157,x));y=Math.max(3,Math.min(87,y));
+        g.fillStyle=inside?'#c05ad0':(blink?'#ff5ad8':'#7a2a88');g.fillRect(Math.floor(x)-2,Math.floor(y)-2,5,5);
+        g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(Math.floor(x)-1.5,Math.floor(y)-1.5,4,4);
+      }
+    },250);
+  }
+  try{
+    if(window.__mfMap&&typeof window.__mfMap.addLayer==='function'){
+      window.__mfMap.addLayer({id:'hives',label:'🐝 Улья и дроны',on:true,draw(g,v){
+        for(const d of viewDrones()){
+          const p=v.px(d.x,d.y);g.fillStyle=d.role==='breacher'?'#ff9a3c':'#ff4a4a';g.beginPath();g.arc(p[0],p[1],Math.max(2,v.s*.35),0,Math.PI*2);g.fill();
+        }
+        for(const h of viewHives()){
+          const p=v.px(h.x,h.y),r=Math.max(7,v.s*1.6);
+          g.fillStyle='#8a3a8f';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();g.stroke();
+          g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';g.textBaseline='top';
+          g.fillText('Улей '+Math.round(h.hp||0)+'/'+(h.maxhp||400),p[0],p[1]+r+3);
+        }
+      }});
+    }
+  }catch(e){console.warn('6.30 map layer',e);}
+})();
+
+window.__mfDrones={hives,swarms,drones,TYPES,startSwarm,makeHive,mkHive,clearAll,saveState,loadState,get age(){return age;},placeWall,firstWallOnRay};
 })();
