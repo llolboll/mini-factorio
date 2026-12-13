@@ -1,12 +1,13 @@
-// 6.33 — личный автомат. Предмет «Автомат» (инвентарь → Производство: 8 шестерёнок, 15 железных пластин, 3 платы), инструмент в боковой панели и хотбаре, клавиша F — взять/убрать.
+// 6.34 — личный автомат (без правок загрузчика: предмет добавляется как у отсыпки; клик по автомату в инвентаре берёт его как инструмент). Предмет «Автомат» (инвентарь → Производство: 8 шестерёнок, 15 железных пластин, 3 платы), инструмент в боковой панели и хотбаре, клавиша F — взять/убрать.
 // Стреляет из центра экрана (точка, где «стоит» игрок) в сторону курсора: зажми ЛКМ (на телефоне — палец). Дальность 9 клеток, 6 выстрелов в секунду, урон 4 за выстрел (с бронебойными 8).
 // Патроны — обычные «Патроны» из инвентаря: 1 патрон = 4 выстрела; если обычные кончились, берутся бронебойные. Пули летят над стенами. Бьёт дронов и ульев (всё, что есть в __mfCombat.targets).
 // В сетевой игре гость стреляет локально и шлёт выстрелы хосту (действие «rifle»): урон считает хост, трассеры видят все.
 (function(){
 'use strict';
+try{
 const mf=window.__mf,C=window.__mfCombat;
 if(!mf||!C||typeof step!=='function'||typeof draw!=='function'||typeof placeAt!=='function'||typeof setTool!=='function'){
-  console.warn('6.33: нет __mfCombat — автомат выключен');return;
+  console.warn('6.34: нет __mfCombat — автомат выключен');return;
 }
 const ID='rifle',RANGE=9,SHOTS=4,PER_SEC=6,DMG={n:4,a:8};
 const $=id=>document.getElementById(id);
@@ -48,6 +49,8 @@ setTool=function(t){
 };
 const _pa=placeAt;
 placeAt=function(x,y,fd){if(tool===ID)return;return _pa.apply(this,arguments);};
+const _tob=toolOfBuilding;
+toolOfBuilding=function(b){return _tob.apply(this,arguments);};
 
 let firing=false,cool=0,rounds=0,rtype='n',mx=0,my=0,lastFlash=-99,age=0,noAmmoT=0;
 const sparks=[];
@@ -108,6 +111,7 @@ const _step=step;
 step=function(){
   const r=_step.apply(this,arguments);
   age++;
+  try{if(mf.held&&mf.held()===ID){mf.setHeldRaw(null);try{updateHeld();}catch(e){}setTool(ID);}}catch(e){}
   if(cool>0)cool--;
   if(tool===ID&&firing&&cool<=0){fire();cool=Math.max(1,Math.round(TPS/PER_SEC));}
   while(sparks.length&&age-sparks[0].t>8)sparks.shift();
@@ -116,12 +120,12 @@ step=function(){
 
 // ввод: мышь и палец
 window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;},true);
-canvas.addEventListener('mousedown',e=>{mx=e.clientX;my=e.clientY;if(tool===ID&&e.button===0)firing=true;},true);
+try{canvas.addEventListener('mousedown',e=>{mx=e.clientX;my=e.clientY;if(tool===ID&&e.button===0)firing=true;},true);
 window.addEventListener('mouseup',e=>{if(e.button===0)firing=false;},true);
 canvas.addEventListener('touchstart',e=>{const t=e.touches[0];if(t){mx=t.clientX;my=t.clientY;}if(tool===ID)firing=true;},{capture:true,passive:true});
 canvas.addEventListener('touchmove',e=>{const t=e.touches[0];if(t){mx=t.clientX;my=t.clientY;}},{capture:true,passive:true});
 window.addEventListener('touchend',()=>{firing=false;},true);
-window.addEventListener('blur',()=>{firing=false;});
+window.addEventListener('blur',()=>{firing=false;});}catch(e){console.warn('6.34 ввод',e);}
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.repeat||e.code!=='KeyF')return;
   const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
@@ -164,4 +168,5 @@ if(typeof drawGhost==='function'){
   };
 }
 window.__mfRifle={applyShot,get firing(){return firing;},RANGE};
+}catch(e){console.warn('6.34: автомат не запустился',e);}
 })();
