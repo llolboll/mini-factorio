@@ -1,10 +1,6 @@
-// 6.20 — тема главного меню действует и в игре: панели, кнопки, меню по Esc, подсказки, рецепты и древо исследований красятся в выбранный стиль.
+// 6.24 — тема главного меню действует и в игре: панели, кнопки, меню по Esc, подсказки, рецепты и древо исследований красятся в выбранный стиль.
 // Стиль выбирается на стартовом экране (панель 🎨); сюда он попадает через атрибут data-mfs у #startScreen и ключ mf-menu-style.
 // «Классика» (1) оставляет игру как есть. Стили 2 и 5 отличаются от классики только раскладкой меню, в игре выглядят как классика.
-// 6.20.1: верхняя панель всегда оставляет место справа под кнопку «Админка».
-// 6.20.2: при входе в игру со стартового экрана масштаб ≤ 0.6 возвращается на 1.0 с сохранением центра кадра.
-// 6.20.3: правило мини-карты: у игровых панелей в базовых стилях стоит backdrop-filter:blur(3px), и именно он держал canvas мини-карты внутри панели (position:fixed внутри элемента с backdrop-filter
-// считается от этой панели, а не от экрана). Наша тема ставила backdrop-filter:none — карта вылезала на весь экран. Теперь везде базовый blur(3px), а у мини-карты ещё и явный запрет выхода canvas за пределы.
 (function(){
 'use strict';
 const root=document.documentElement;
@@ -41,6 +37,28 @@ H+'#recipePanel,'+H+'#researchPanel{background:rgba(3,10,16,.8)}'+
 H+'#rScroll{background:var(--tile)!important;border:var(--bbd)!important}'+
 H+'#rTip{background:var(--bg)!important;border:var(--bd)!important;color:var(--tx)!important}'+
 H+'#fps{color:var(--ac)!important}'+
+H+'#invPanel,'+H+'#chestPanel,'+H+'#hbCatalog{background:var(--bg)!important;border:var(--bd)!important;border-radius:var(--r)!important;color:var(--tx)!important;box-shadow:0 0 0 100vmax rgba(3,10,16,.6),var(--sh)!important;-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf)}'+
+H+'.ihead{background:var(--btn)!important;border-bottom:var(--bd)!important;color:var(--ac)!important}'+
+H+'.icol{background:var(--tile)!important;border:var(--bbd)!important;border-radius:calc(var(--r)*0.6)!important;box-shadow:none!important}'+
+H+'.icol h4{color:var(--ac)!important}'+H+'.icol h4 small{color:var(--tx)!important;opacity:.7}'+
+H+'.islot{background:var(--btn)!important;border:var(--bbd)!important;border-radius:calc(var(--r)*0.4)!important}'+
+H+'.islot.full{background:var(--tile)!important}'+H+'.islot.full:hover{border-color:var(--ac)!important;filter:brightness(1.35)}'+
+H+'.islot.sel{outline-color:var(--ac)!important}'+
+H+'#invTabs button{background:var(--btn)!important;border:var(--bbd)!important;color:var(--tx)!important}'+
+H+'#invTabs button.act{background:var(--on)!important;color:var(--ontx)!important;border-color:var(--ac)!important}'+
+H+'.cat{background:var(--btn)!important;border:var(--bbd)!important;color:var(--tx)!important}'+H+'.cat small{color:var(--tx)!important;opacity:.8}'+
+H+'.cat.act{background:var(--on)!important;outline-color:var(--ac)!important;color:var(--ontx)!important}'+
+H+'.rtile:not(.ok){background:var(--tile)!important;border-color:var(--ac)!important}'+H+'.rtile.ok{background:var(--tile)!important}'+
+H+'.rdet{background:var(--tile)!important;border:var(--bbd)!important;color:var(--tx)!important}'+H+'.rdet b{color:var(--ac)!important}'+
+H+'#invTab p,'+H+'#invTab small{color:var(--tx)!important}'+
+H+'.cbtn2{background:var(--btn)!important;border:var(--bbd)!important;color:var(--tx)!important}'+
+H+'#itTip,'+H+'#heldLabel,'+H+'#invToast{background:var(--bg)!important;border:var(--bd)!important;color:var(--tx)!important}'+
+H+'#itTip .th b{color:var(--ac)!important}'+
+H+'#hbCatalog h3{color:var(--ac)!important}'+
+H+'#hbCatalog .cbtn{background:var(--btn)!important;border:var(--bbd)!important;color:var(--tx)!important}'+H+'#hbCatalog .cbtn:hover{border-color:var(--ac)!important}'+
+H+'#hotbar .hb-num{color:var(--ac2)!important}'+H+'#hotbar .hb-tool{background:var(--btn)!important;border:var(--bbd)!important}'+
+'html[data-mfgt="6"] #itTip,html[data-mfgt="6"] #heldLabel,html[data-mfgt="6"] #invToast{background:rgba(20,30,50,.94)!important}'+
+'html[data-mfgt="6"] #invPanel,html[data-mfgt="6"] #chestPanel,html[data-mfgt="6"] #hbCatalog{background:rgba(30,45,70,.78)!important}'+
 'html[data-mfgt="8"] body,html[data-mfgt="8"] button,html[data-mfgt="8"] input,html[data-mfgt="8"] .panel,html[data-mfgt="8"] #menuPanel,html[data-mfgt="8"] #recipeBox,html[data-mfgt="8"] #researchBox{font-family:Consolas,"Courier New",monospace!important}'+
 'html[data-mfgt="7"] .tbtn,html[data-mfgt="7"] #controls button{text-transform:uppercase;letter-spacing:.5px}'+
 'html[data-mfgt="7"] #menuPanel h3{text-shadow:0 0 10px #00e5ff}'+
