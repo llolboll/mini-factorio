@@ -1,3 +1,4 @@
+// 6.35 — волны зависят от загрязнения: первая не раньше 15 минут игры; улей атакует, только если в его чанке есть загрязнение (от 30), а каждый дрон при вылете «съедает» его (разведчик 4, боец 8, таранщик 24). Не хватает загрязнения — стая вылетает меньше или не вылетает совсем.
 // 6.30 — стены и дроны. Стена (камень) — блок с прочностью; дроны не могут пролететь через стены (над ними «невидимая стена»), поэтому сначала ломают их, а потом добираются до турелей.
 // • Стена: рецепт «5 камня → 2 стены» (инвентарь → Логистика), инструмент «Стена» (его можно положить в хотбар). Прочность 300, ломается и чинится как остальные здания (руины, 🔧).
 // • Улья: враги-дроны живут в ульях в 40–70 клетках от базы. Улей 400 прочности, турели могут стрелять по нему. Улья появляются, когда на базе уже есть 12+ построек (мирный режим их отключает).
@@ -7,6 +8,7 @@
 //   Если дрон упёрся в стену, стая запоминает её как преграду и ломает. Когда в стае остаётся ≤ 1/3 и таранщиков нет, она отступает к улью. Если ударить по улью, он выпускает защитную стаю из 5 дронов.
 // • 6.30: улья и летящие стаи сохраняются в мир (поле mfDz в сохранении); гостю хост шлёт позиции дронов и ульев ~7 раз в секунду (только отрисовка, бой считает хост);
 //   улья и дроны видны на миникарте и большой карте (слой «🐝 Улья и дроны»); у уже построенных турелей прочность поднимается до 120.
+// • Загрязнение включается автоматически (patch 6.09 его выключал); у улья над ним показывается ☁ с текущим уровнем в его чанке.
 // • Бой считает только хост (и одиночная игра). Тестовая кнопка «🐝 Стая дронов сейчас» — в меню по Esc.
 (function(){
 'use strict';
@@ -130,7 +132,16 @@ const TYPES={
 };
 const ROLES=['scout','fighter','breacher'];
 const PEN={turret:-10,belt:14,ubelt:14,pipe:14,undergroundPipe:14,splitter:10,inserter:8,pole:6};
-const GRACE=6*60*TPS;
+const FIRST_WAVE=15*60*TPS,START_POL=30,COST={scout:4,fighter:8,breacher:24};
+const played=()=>(typeof tick==='number'&&isFinite(tick)?tick:age);
+const polAt=h=>{const A=window.__mfPollution;return A&&A.at?A.at(h.x,h.y):0;};
+function polTake(h,n){
+  const A=window.__mfPollution;if(!A||!h)return false;
+  const cx=Math.floor(h.x/A.CH),cy=Math.floor(h.y/A.CH);
+  if(A.atChunk(cx,cy)<n)return false;
+  return A.consume(cx,cy,n)>=n-1e-6;
+}
+try{const A=window.__mfPollution;if(A&&typeof A.setEnabled==='function'&&typeof A.enabled==='function'&&!A.enabled())A.setEnabled(true);}catch(e){}
 let age=0,hiveTimer=0,peaceSeen=false,idc=0;
 const hives=[],swarms=[],drones=[],fx=[];
 const remote={hives:[],drones:[],rt:0},gH=new Map(),gD=new Map();
@@ -189,7 +200,9 @@ function startSwarm(h,opts){
   opts=opts||{};
   const threat=Math.min(5,Math.floor(buildings.length/80));
   const size=opts.size||Math.max(5,Math.min(10,5+threat+(Math.random()<.5?1:0)));
-  return mkSwarm(h,size,opts.instant);
+  const sw=mkSwarm(h,size,opts.instant);
+  sw.free=!!opts.free;
+  return sw;
 }
 function pickObjective(sw){
   const L={x:sw.lx,y:sw.ly};let best=null,bs=1e9;
@@ -287,7 +300,15 @@ function updSwarm(sw){
     sw.lx=h.x;sw.ly=h.y;
     if(sw.spawned<sw.size&&(sw.instant||(age-sw.t0)%sec(.6)===0)){
       const n=sw.instant?sw.size-sw.spawned:1;
-      for(let i=0;i<n;i++){mkDrone(sw,sw.roles[sw.spawned]);sw.spawned++;}
+      for(let i=0;i<n;i++){
+        const role=sw.roles[sw.spawned];
+        if(!sw.free&&!polTake(h,COST[role])){if(!sw.starveT)sw.starveT=age;break;}
+        mkDrone(sw,role);sw.spawned++;sw.starveT=0;
+      }
+    }
+    if(sw.spawned<sw.size&&sw.starveT&&age-sw.starveT>sec(25)){
+      if(sw.spawned>=3){sw.size=sw.spawned;sw.roles=sw.roles.slice(0,sw.spawned);sw.total=sw.spawned;}
+      else{finish(sw,false);return;}
     }
     if(sw.spawned>=sw.size&&age-sw.t0>(sw.instant?sec(1):sw.size*sec(.6)+sec(2))){
       const o=pickObjective(sw);
@@ -348,7 +369,7 @@ function baseCenter(){
 function mkHive(x,y,o){
   o=o||{};
   const hp0=o.hp||400;
-  const h={kind:'hive',id:++idc,x,y,hp:hp0,maxhp:400,swarm:null,next:o.next!==undefined?age+o.next:Math.max(GRACE,age+sec(rnd(60,120))),defNext:0,
+  const h={kind:'hive',id:++idc,x,y,hp:hp0,maxhp:400,swarm:null,next:o.next!==undefined?age+o.next:age+sec(rnd(60,120)),defNext:0,
     seed:Number.isFinite(o.seed)?o.seed:Math.random()*10,lastHp:hp0,
     onDeath:hv=>{
       const i=hives.indexOf(hv);if(i>=0)hives.splice(i,1);
@@ -366,15 +387,15 @@ function makeHive(r0,r1,center0){
 function hiveTick(){
   const want=Math.max(1,Math.min(4,1+Math.floor(buildings.length/70)));
   if(buildings.length>=12&&hives.length<want&&age>=hiveTimer){
-    makeHive(40,70);hiveTimer=age+sec(25);
+    makeHive(32,56);hiveTimer=age+sec(25);
   }
   for(const h of hives){
     if(h.hp<h.lastHp-1&&!h.swarm&&age>=h.defNext&&buildings.length){
-      startSwarm(h,{size:5,instant:true});h.defNext=age+sec(60);
+      startSwarm(h,{size:5,instant:true,free:true});h.defNext=age+sec(60);
     }
     h.lastHp=Math.min(h.maxhp,h.hp+0.01);
     if(h.hp<h.maxhp&&age%TPS===0)h.hp=Math.min(h.maxhp,h.hp+1.5);
-    if(!h.swarm&&age>=h.next&&drones.length<30&&buildings.some(b=>b.type!=='ruin'&&b.type!==WALL)){startSwarm(h);}
+    if(!h.swarm&&age>=h.next&&played()>=FIRST_WAVE&&polAt(h)>=START_POL&&drones.length<30&&buildings.some(b=>b.type!=='ruin'&&b.type!==WALL)){startSwarm(h);}
   }
 }
 function clearAll(){
@@ -516,6 +537,8 @@ function drawHive(h,sz){
   for(let i=0;i<5;i++){const a=i*1.26+h.seed;ctx.beginPath();ctx.ellipse(px+Math.cos(a)*r*.5,py+Math.sin(a)*r*.38,r*.13,r*.09,0,0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='rgba(255,90,200,'+(0.45+0.25*Math.sin(age/10+h.seed)).toFixed(2)+')';
   ctx.beginPath();ctx.arc(px,py-r*.05,r*.2,0,Math.PI*2);ctx.fill();
+  const pv=polAt(h);
+  if(pv>=1){ctx.font='bold '+Math.max(10,Math.round(sz*.34))+'px Arial';ctx.textAlign='center';ctx.textBaseline='top';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';const tx='☁ '+Math.round(pv);ctx.strokeText(tx,px,py+r*.95);ctx.fillStyle=pv>=START_POL?'#ffb35c':'#c9b8d0';ctx.fillText(tx,px,py+r*.95);}
   if(h.hp<h.maxhp){
     const f=Math.max(0,h.hp/h.maxhp);
     ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(px-r,py-r*1.05,r*2,4*zoom);
@@ -587,7 +610,7 @@ draw=function(){
     if(!h)h=makeHive(26,34,c);
     if(!h){toast('Не нашёл место для улья');return;}
     h.next=age;
-    startSwarm(h,{size:Math.round(rnd(7,10)),instant:true});
+    startSwarm(h,{size:Math.round(rnd(7,10)),instant:true,free:true});
     menu.classList.remove('open');
   };
   const sg=$('saveGame');
@@ -633,7 +656,7 @@ draw=function(){
           const p=v.px(h.x,h.y),r=Math.max(7,v.s*1.6);
           g.fillStyle='#8a3a8f';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(p[0],p[1],r,0,Math.PI*2);g.fill();g.stroke();
           g.fillStyle='#fff';g.font='bold 12px Arial';g.textAlign='center';g.textBaseline='top';
-          g.fillText('Улей '+Math.round(h.hp||0)+'/'+(h.maxhp||400),p[0],p[1]+r+3);
+          g.fillText('Улей '+Math.round(h.hp||0)+'/'+(h.maxhp||400)+' · ☁ '+Math.round(polAt(h)),p[0],p[1]+r+3);
         }
       }});
     }
