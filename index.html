@@ -11,10 +11,11 @@
           if(k&&(k.indexOf('mini-factorio')===0||k.indexOf('mf-')===0))del.push(k);
         }
         del.forEach(function(k){localStorage.removeItem(k);});
-        alert('Удалено записей: '+del.length+'. Стартуем с нуля.');
+        try{indexedDB.deleteDatabase('mini-factorio');}catch(e){}
+        alert('Удалено записей: '+del.length+' и база IndexedDB. Стартуем с нуля.');
       }catch(e){alert('Не удалось очистить: '+e);}
     }
-    location.replace(location.pathname);
+    setTimeout(function(){location.replace(location.pathname);},400);
     return;
   }
   location.replace('./mini-factorio-6.10.html'+q+location.hash);
