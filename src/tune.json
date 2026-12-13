@@ -1,0 +1,13 @@
+{
+ "5.04":[
+  ["setInterval(flushActs,30)","setInterval(flushActs,4)"],
+  ["outQ.push(","qpush("],
+  ["function flushActs(){","function qpush(o){outQ.push(o);Promise.resolve().then(flushActs);}\nfunction flushActs(){"],
+  ["sendBig('state',lite());},400);","sendBig('state',lite());},80);"],
+  ["},i*25);","},0);"],
+  ["sendBig('state',lite());},1000));","sendBig('state',lite());},400));"]
+ ],
+ "5.02":[
+  ["try{sendCur();}catch(e){}},120);","try{sendCur();}catch(e){}},25);"]
+ ]
+}
