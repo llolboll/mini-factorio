@@ -1,7 +1,8 @@
 // 6.20 — тема главного меню действует и в игре: панели, кнопки, меню по Esc, подсказки, рецепты и древо исследований красятся в выбранный стиль.
 // Стиль выбирается на стартовом экране (панель 🎨); сюда он попадает через атрибут data-mfs у #startScreen и ключ mf-menu-style.
 // «Классика» (1) оставляет игру как есть. Стили 2 и 5 отличаются от классики только раскладкой меню, в игре выглядят как классика.
-// 6.20.1: верхняя панель всегда оставляет место справа под кнопку «Админка», счётчики переносятся на вторую строку, а не прячутся под неё.
+// 6.20.1: верхняя панель всегда оставляет место справа под кнопку «Админка».
+// 6.20.2: при входе в игру со стартового экрана масштаб ≤ 0.6 (уgreenjkощенная «карта» без текстур и деревьев) возвращается на 1.0 с сохранением центра кадра.
 (function(){
 'use strict';
 const root=document.documentElement;
@@ -56,5 +57,18 @@ if(start){
   setTheme(start.getAttribute('data-mfs')||saved);
   new MutationObserver(()=>setTheme(start.getAttribute('data-mfs')||'1')).observe(start,{attributes:true,attributeFilter:['data-mfs']});
 }
-window.__mfGameTheme={set:setTheme};
+
+// вход в игру: если масштаб ≤ 0.6 («карта» без текстур), вернуть 1.0 и оставить центр кадра тем же
+function ensureZoom(){
+  try{
+    if(typeof zoom==='number'&&zoom<=0.6&&typeof camX==='number'&&typeof canvas!=='undefined'){
+      const cx=camX+canvas.width/zoom/2,cy=camY+canvas.height/zoom/2;
+      zoom=1;camX=cx-canvas.width/2;camY=cy-canvas.height/2;
+    }
+  }catch(e){}
+}
+if(start){
+  new MutationObserver(()=>{if(getComputedStyle(start).display==='none')setTimeout(ensureZoom,60);}).observe(start,{attributes:true,attributeFilter:['style']});
+}
+window.__mfGameTheme={set:setTheme,ensureZoom};
 })();
