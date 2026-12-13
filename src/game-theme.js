@@ -1,4 +1,4 @@
-// 6.24 — тема главного меню действует и в игре: панели, кнопки, меню по Esc, подсказки, рецепты и древо исследований красятся в выбранный стиль.
+// 6.26 — тема главного меню действует и в игре: панели, кнопки, меню по Esc, подсказки, рецепты и древо исследований красятся в выбранный стиль.
 // Стиль выбирается на стартовом экране (панель 🎨); сюда он попадает через атрибут data-mfs у #startScreen и ключ mf-menu-style.
 // «Классика» (1) оставляет игру как есть. Стили 2 и 5 отличаются от классики только раскладкой меню, в игре выглядят как классика.
 (function(){
@@ -15,7 +15,7 @@ const PAL={
   10:{bg:'linear-gradient(180deg,#34302b,#24211d)',bd:'2px solid #d98324',r:'4px',tx:'#f0e2cf',ac:'#ffae3a',ac2:'#ffc873',btn:'linear-gradient(180deg,#3b3631,#26231f)',bbd:'2px solid #6d5a44',on:'linear-gradient(180deg,#e6902a,#a85f10)',tile:'rgba(70,60,50,.75)',sh:'inset 0 0 0 2px #111,0 3px 10px rgba(0,0,0,.5)',glow:'0 0 10px rgba(255,174,58,.5)',bf:'blur(3px)',ontx:'#1b1208'}
 };
 PAL[2]=PAL[1]=null;PAL[5]=null;
-let css='#topbar{padding-right:130px!important}#minimap,#minimap canvas{max-width:100%!important;max-height:100%!important}';
+let css='#topbar{padding-right:130px!important}#minimap{max-width:100%!important;height:auto!important}#minimap>canvas:first-of-type{position:static!important;display:block!important;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:160/90!important}';
 Object.keys(PAL).forEach(n=>{if(PAL[n])css+='html[data-mfgt="'+n+'"]{'+V(PAL[n])+'}';});
 const H='html[data-mfgt] ';
 css+=
