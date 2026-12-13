@@ -1,6 +1,7 @@
 // 6.19 — 10 стилей главного меню + живой фон (бегущий игрок / дроны за игроком / производство).
 // Выбор: панель «🎨 Стиль» вверху слева на стартовом экране (‹ › — листать стили, список — фон). Выбор запоминается в браузере.
 // Фон рисуется только пока открыт стартовый экран, во время игры анимация не работает и не тратит процессор.
+// 6.19.1: фон-производство крупнее (масштаб 1.4) и машин на линиях больше.
 (function(){
 'use strict';
 const start=document.getElementById('startScreen');
@@ -168,7 +169,7 @@ function pipe(x0,y0,x1,y1,t){
 }
 
 // завод: пояс конвейеров с машинами, камера медленно плывёт вправо
-function sceneFactory(t,dt){
+function sceneFactoryRaw(t,dt){
   const camx=t*26,camy=Math.sin(t*0.05)*30;
   ground(camx,camy);
   const rowH=190;
@@ -180,12 +181,12 @@ function sceneFactory(t,dt){
     const i0=Math.floor(camx/C)-1,i1=i0+Math.ceil(W/C)+2;
     for(let i=i0;i<=i1;i++){
       const r=rnd(i,j,11);
-      if(r<0.42){
+      if(r<0.5){
         const above=rnd(i,j,12)<0.5,kind=Math.floor(rnd(i,j,13)*5);
         const mx=i*C+C/2-camx,my=by+(above?-56:56);
         inserter(mx,by+(above?-14:14),above?-1:1,t,i+j);
         machine(kind,mx,my,t,i*3+j);
-      }else if(r<0.55){
+      }else if(r<0.62){
         pole(i*C+C/2-camx,by+(rnd(i,j,14)<0.5?-34:34),t,i+j);
       }
     }
@@ -195,6 +196,12 @@ function sceneFactory(t,dt){
     if(rnd(i,0,21)<0.6){const x=i*360+170-camx;pipe(x,-10,x,H+10,t);}
   }
   drawSmoke(dt);
+}
+function sceneFactory(t,dt){
+  const SC=1.4,W0=W,H0=H;
+  W=Math.ceil(W0/SC);H=Math.ceil(H0/SC);
+  g.save();g.scale(SC,SC);
+  try{sceneFactoryRaw(t,dt);}finally{g.restore();W=W0;H=H0;}
 }
 
 // мир-прогулка: камера едет по диагонали, мелкие объекты проплывают
