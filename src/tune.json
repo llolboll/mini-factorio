@@ -1,4 +1,7 @@
 {
+ "1.2.06":[
+  ["wall:'Стена'};","wall:'Стена',rifle:'Автомат'};"]
+ ],
  "5.04":[
   ["setInterval(flushActs,30)","setInterval(flushActs,4)"],
   ["outQ.push(","qpush("],
