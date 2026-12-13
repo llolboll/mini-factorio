@@ -1,11 +1,11 @@
-// Мини-Factorio — мини-карта (радар 160×96 клеток вокруг камеры: мир слишком большой, чтобы показывать его целиком)
+// Мини-Factorio — мини-карта (радар 160×90 клеток вокруг камеры, пропорция 16:9 как у экрана: мир слишком большой, чтобы показывать его целиком)
 // Стоит в правом верхнем углу под верхней панелью; график энергии (energy-graph.js) располагается ниже и той же ширины.
 (function(){
-  const NX=160,NY=96;
+  const NX=160,NY=90;
   const css=document.createElement('style');
   css.textContent=`
   #minimap{position:fixed;right:8px;top:72px;padding:4px;z-index:9;width:min(300px,46vw)}
-  #minimap canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;cursor:pointer;touch-action:none}`;
+  #minimap canvas{display:block;width:100%;height:auto;aspect-ratio:${NX}/${NY};image-rendering:pixelated;border-radius:6px;cursor:pointer;touch-action:none}`;
   document.head.appendChild(css);
 
   const box=document.createElement('div');

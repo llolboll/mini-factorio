@@ -71,7 +71,7 @@ document.head.appendChild(css);
 
 const mm=$('minimap');
 let ovl=null,ovg=null;
-const NX=160,NY=96;
+const NX=160,NY=90;
 if(mm){
   mm.style.position='fixed';
   ovl=document.createElement('canvas');ovl.width=NX;ovl.height=NY;
