@@ -35,7 +35,7 @@ Promise.all([
   opt('src/patch-5.02.js'),
   opt('src/tune.json')
 ].map(function(p){return p.then(function(r){return r.text();}).catch(function(){return '';});}).concat([idbReady,sbReady])).then(function(a){
-  var VER=(String(a[4]||'').trim().replace(/[^0-9.]/g,''))||'6.33';
+  var VER=(String(a[4]||'').trim().replace(/[^0-9.]/g,''))||'6.32';
   var t=a[0];
   var safe=function(s){return s.replace(/<\/script/gi,'<\\/script');};
   var tune=function(txt,pairs){var n=0;if(!txt||!Array.isArray(pairs))return null;pairs.forEach(function(p){if(Array.isArray(p)&&txt.indexOf(p[0])>=0){txt=txt.split(p[0]).join(p[1]);n++;}});return {t:txt,n:n,of:pairs.length};};
@@ -57,7 +57,6 @@ Promise.all([
     p206=p206.replace(bnT,function(){return "pumpjack:'Нефтекачалка',refinery:'Нефтезавод',turret:'Мини-турель',wall:'Стена'};";});
     p206=p206.replace(catA,function(){return "blueScience:'sci',ammo:'part',magazine:'part',clip:'part',apAmmo:'part',apMagazine:'part'};";});
   }else console.warn('не найдены места вставки предметов');
-  var t206=tune(p206,TJ['1.2.06']);if(t206&&t206.n>0)p206=t206.t;
   var p04=a[2].replace("const VERSION='1.3.04'",function(){return "const VERSION='"+VER+"'";});
   var p410=a[3];
   if(p410.indexOf(",'grenade','wall'];")>=0)p410=p410.replace(",'grenade','wall'];",function(){return ",'grenade'];";});
@@ -74,7 +73,7 @@ Promise.all([
     if(n.indexOf('@LIVE:')===0)return '<script src="src/'+n.slice(6,-1)+'.js?t='+stamp+'"><\/script>';
     return '<script src="src/patch-'+n+'.js?v='+VER+'"><\/script>';
   }).join('\n')+'\n<script src="src/hotbar.js?v='+VER+'"><\/script>'+
-  '\n<script>console.log("%cМини-Factorio '+VER+'","color:#7fd4ff;font-weight:bold","— IndexedDB:",window.__mfIDBOK===true,"supabase:",!!window.supabase,"генерация мира:",!!window.__mfWorldGen,"меню:",!!document.getElementById("mfMenu"),"стили:",!!window.__mfMenuTheme,"тема в игре:",!!window.__mfGameTheme,"вид меню по Esc:",!!window.__mfPauseMenu,"дроны и стены:",!!window.__mfDrones,"автомат:",!!window.__mfRifle);<\/script>';
+  '\n<script>console.log("%cМини-Factorio '+VER+'","color:#7fd4ff;font-weight:bold","— IndexedDB:",window.__mfIDBOK===true,"supabase:",!!window.supabase,"генерация мира:",!!window.__mfWorldGen,"меню:",!!document.getElementById("mfMenu"),"стили:",!!window.__mfMenuTheme,"тема в игре:",!!window.__mfGameTheme,"вид меню по Esc:",!!window.__mfPauseMenu,"дроны и стены:",!!window.__mfDrones);<\/script>';
   var shim='<script src="src/patch-6.10-idb.js?v='+VER+'"><\/script>\n';
   var first=shim+'<script>'+safe(p206)+'<\/script>\n';
   t=t.replace('<script src="src/hotbar.js"><\/script>',function(){return first+errs+scripts;});
