@@ -29,11 +29,22 @@ Promise.all([
   fetch('src/patch-1.3.04.js'),
   fetch('src/patch-1.4.10.js'),
   fetch('src/version.txt?t='+Date.now()),
-  fetch('src/live.txt?t='+Date.now()).then(function(r){return r.ok?r:new Response('');})
+  fetch('src/live.txt?t='+Date.now()).then(function(r){return r.ok?r:new Response('');}),
+  fetch('src/patch-5.04.js?t='+Date.now()).then(function(r){return r.ok?r:new Response('');}),
+  fetch('src/patch-5.02.js?t='+Date.now()).then(function(r){return r.ok?r:new Response('');})
 ].map(function(p){return p.then(function(r){return r.text();}).catch(function(){return '';});}).concat([idbReady,sbReady])).then(function(a){
-  var VER=(String(a[4]||'').trim().replace(/[^0-9.]/g,''))||'6.29';
+  var VER=(String(a[4]||'').trim().replace(/[^0-9.]/g,''))||'6.31';
   var t=a[0];
   var safe=function(s){return s.replace(/<\/script/gi,'<\\/script');};
+  var tune=function(txt,pairs){var n=0;pairs.forEach(function(p){if(txt.indexOf(p[0])>=0){txt=txt.split(p[0]).join(p[1]);n++;}});return {t:txt,n:n,of:pairs.length};};
+  var net504=a[6]?tune(a[6],[
+    ["setInterval(flushActs,30)","setInterval(flushActs,6)"],
+    ["sendBig('state',lite());},400);","sendBig('state',lite());},120);"],
+    ["},i*25);","},i*3);"],
+    ["sendBig('state',lite());},1000));","sendBig('state',lite());},500));"]
+  ]):null;
+  var net502=a[7]?tune(a[7],[["try{sendCur();}catch(e){}},120);","try{sendCur();}catch(e){}},40);"]]):null;
+  console.info('Сеть: ускорение 5.04 правок '+(net504?net504.n+'/'+net504.of:'нет')+', 5.02 правок '+(net502?net502.n+'/'+net502.of:'нет'));
   var inj='window.__mf={inv:function(){return inv;},qlen:function(){return queue.length;},R:R,RB:RB,unlocked:unlocked,canCraft:canCraft,enqueue:enqueue,nm:nm,cat:function(){return catNow;},sel:function(){return selR;},setSel:function(v){selR=v;},toast:toast,render:render,spend:spend,add:forceAdd,chest:function(){return chestB;},openInv:openInv,closeInv:closeInv,toggleInv:toggleInv,SV:SV,ITEMS:ITEMS,CAT:CAT,held:function(){return held;},setHeldRaw:function(v){held=v;},handRaw:function(x,y){return handAction(x,y);},hookHand:function(f){handAction=f(handAction);},hookChest:function(a,b){if(a)chestTake=a(chestTake);if(b)chestPut=b(chestPut);}};\n';
   var p206=a[1].replace(/\}\)\(\);\s*$/,function(){return inj+'})();';});
   if(p206.indexOf('window.__mf=')<0)console.warn('не удалось подключить автокрафт, верстак и лимит сундука');
@@ -60,6 +71,8 @@ Promise.all([
   var scripts=names.map(function(n){
     if(n==='@INLINE@')return '<script>'+safe(p04)+'<\/script>';
     if(n==='@INLINE410@')return '<script>'+safe(p410)+'<\/script>';
+    if(n==='5.04'&&net504&&net504.n>0)return '<script>'+safe(net504.t)+'<\/script>';
+    if(n==='5.02'&&net502&&net502.n>0)return '<script>'+safe(net502.t)+'<\/script>';
     if(n.indexOf('@LIVE:')===0)return '<script src="src/'+n.slice(6,-1)+'.js?t='+stamp+'"><\/script>';
     return '<script src="src/patch-'+n+'.js?v='+VER+'"><\/script>';
   }).join('\n')+'\n<script src="src/hotbar.js?v='+VER+'"><\/script>'+
@@ -67,7 +80,7 @@ Promise.all([
   var shim='<script src="src/patch-6.10-idb.js?v='+VER+'"><\/script>\n';
   var first=shim+'<script>'+safe(p206)+'<\/script>\n';
   t=t.replace('<script src="src/hotbar.js"><\/script>',function(){return first+errs+scripts;});
-  if(a[7]===true)t=t.replace('<script src="'+SB_URL+'"><\/script>','');
+  if(a[9]===true)t=t.replace('<script src="'+SB_URL+'"><\/script>','');
   t=t.replace('<title>Мини-Factorio</title>',function(){return ico+'<title>Мини-Factorio '+VER+'</title>';});
   document.open();document.write(t);document.close();
 }).catch(function(e){document.body.textContent='Не удалось загрузить игру: '+e;});
