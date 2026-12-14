@@ -6,3 +6,4 @@ pollution-map
 turret-ammo-fix
 hive-distance
 ghosts
+blueprint-transform
