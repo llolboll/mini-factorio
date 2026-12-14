@@ -8,3 +8,4 @@ hive-distance
 ghosts
 blueprint-transform
 blueprint-preview
+ghost-check
