@@ -1,13 +1,15 @@
-// 6.40 — улья держатся далеко от построек игрока: не ближе 75 клеток от центра базы и не ближе 60 клеток до любой постройки.
-// Если улей оказался ближе (старое сохранение, новая база рядом), он переносится в подходящее место на кольце 75–115 клеток от центра базы.
-// Перенос идёт раз в секунду и не трогает улей, у которого уже есть стая в воздухе.
+// 6.41 — уже стоящие улья больше не переносятся. Дистанция применяется только к НОВЫМ ульям в момент появления.
+// Раньше проверка шла каждую секунду, и если рядом с ульем поставить манипулятор, улей телепортировался (казалось, что он исчез).
+// Теперь улей, который уже был в мире при загрузке, остаётся на месте навсегда; новый улей один раз ставится на кольцо 75–115 клеток от базы,
+// не ближе 60 клеток до построек, и после этого тоже не двигается. Если подходящего места не нашлось, улей просто остаётся там, где появился.
 (function(){
 'use strict';
 try{
 const D=window.__mfDrones;
-if(!D||!Array.isArray(D.hives)){console.warn('6.40: нет ульев — дистанция не настроена');return;}
+if(!D||!Array.isArray(D.hives)){console.warn('6.41: нет ульев — дистанция не настроена');return;}
 const R0=75,R1=115,MIN_BUILD=60;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+const old=new Set(D.hives);   // улья, которые уже стояли до этой правки — не трогаем
 function baseCenter(){
   let x=0,y=0,n=0;
   for(const b of buildings){if(b.type==='ruin')continue;x+=b.x+(b.w||1)/2;y+=b.y+(b.h||1)/2;n++;}
@@ -40,19 +42,20 @@ let t=0;
 const _step=step;
 step=function(){
   const r=_step.apply(this,arguments);
-  if(++t%TPS)return r;
+  if(++t%8)return r;
   try{
     const base=baseCenter();
     for(const h of D.hives){
-      if(!h||h.hp<=0)continue;
-      if(h.swarm)continue;
-      if(farEnough(h.x,h.y,base))continue;
-      const p=findSpot(base,h);
+      if(!h||h.hp<=0||h.swarm)continue;
+      if(h._mfSettled)continue;
+      if(old.has(h)){h._mfSettled=true;continue;}   // старый улей — оставляем как есть
+      const p=farEnough(h.x,h.y,base)?null:findSpot(base,h);
       if(p){h.x=p.x;h.y=p.y;}
+      h._mfSettled=true;                             // проверяем ровно один раз, при появлении
     }
   }catch(e){}
   return r;
 };
 window.__mfHiveDistance={R0,R1,MIN_BUILD};
-}catch(e){console.warn('6.40: дистанция ульев не запустилась',e);}
+}catch(e){console.warn('6.41: дистанция ульев не запустилась',e);}
 })();
