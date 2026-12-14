@@ -2,3 +2,4 @@ drones
 rifle
 restart-world
 delete-world
+pollution-map
