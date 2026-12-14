@@ -1,5 +1,5 @@
-// 6.43 — скопированную схему можно крутить и отражать перед вставкой.
-// • Z — повернуть на 90° по часовой;
+// 6.44 — скопированную схему можно крутить и отражать перед вставкой.
+// • R — повернуть на 90° по часовой (Z тоже работает);
 // • X — отразить слева-направо;
 // • V — отразить сверху-вниз.
 // Работает, когда схема уже скопирована (Ctrl+Shift+протяжка) и ты не печатаешь в поле ввода.
@@ -8,7 +8,7 @@
 'use strict';
 try{
 const G=window.__mfGhosts;
-if(!G){console.warn('6.43: нет голограмм — поворот схем выключен');return;}
+if(!G){console.warn('6.44: нет голограмм — поворот схем выключен');return;}
 const toast=m=>{try{window.__mf.toast(m);}catch(e){}};
 
 function rotClip(c){
@@ -52,13 +52,13 @@ document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
   if(typing(e))return;
   const k=(e.key||'').toLowerCase();
-  if(k!=='z'&&k!=='я'&&k!=='x'&&k!=='ч'&&k!=='v'&&k!=='м')return;
+  if(k!=='r'&&k!=='к'&&k!=='z'&&k!=='я'&&k!=='x'&&k!=='ч'&&k!=='v'&&k!=='м')return;
   if(!G.clip)return;
   e.preventDefault();e.stopPropagation();
-  if(k==='z'||k==='я')apply('rot');
+  if(k==='r'||k==='к'||k==='z'||k==='я')apply('rot');
   else if(k==='x'||k==='ч')apply('h');
   else apply('v');
 },true);
 window.__mfBlueprintTransform={rotate:()=>apply('rot'),mirrorH:()=>apply('h'),mirrorV:()=>apply('v')};
-}catch(e){console.warn('6.43: поворот схем не запустился',e);}
+}catch(e){console.warn('6.44: поворот схем не запустился',e);}
 })();
