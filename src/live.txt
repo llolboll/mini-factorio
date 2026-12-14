@@ -5,3 +5,4 @@ delete-world
 pollution-map
 turret-ammo-fix
 hive-distance
+ghosts
