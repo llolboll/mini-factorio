@@ -1,24 +1,21 @@
-// 6.42 — голограммы (планы построек) и копирование схем.
-// • Shift+ЛКМ — поставить голограмму выбранного здания: бесплатно, ничего не тратит, ничего не блокирует (сквозь неё можно ходить и строить).
-// • Обычная постройка поверх голограммы ставится как всегда, а голограмма в этой клетке исчезает.
+// 6.46 — голограммы (планы построек) и копирование схем.
+// • Shift+ЛКМ — поставить голограмму выбранного здания.
 // • Shift+ПКМ по голограмме — убрать её.
-// • Ctrl+Shift+протяжка — скопировать все постройки в прямоугольнике (ленты, манипуляторы, трубы, сборщики — всё, что стоит).
-// • Shift+ЛКМ после копирования — поставить скопированную схему голограммами. Повторный Shift+ЛКМ ставит ещё одну копию.
-// Голограммы сохраняются в мире (поле mfGhosts) и не мешают ни постройке, ни дронам, ни игроку.
+// • Ctrl+Shift+протяжка — скопировать все постройки в прямоугольнике.
+// • Shift+ЛКМ после копирования — поставить схему голограммами.
 (function(){
 'use strict';
 try{
-if(typeof screenToCell!=='function'||typeof canvas==='undefined'||typeof draw!=='function'||typeof placeAt!=='function'){
-  console.warn('6.42: нет screenToCell/draw/placeAt — голограммы выключены');return;
+if(typeof canvas==='undefined'||typeof draw!=='function'||typeof placeAt!=='function'){
+  console.warn('6.46: нет canvas/draw/placeAt — голограммы выключены');return;
 }
 const $=id=>document.getElementById(id);
 const toast=m=>{try{window.__mf.toast(m);}catch(e){}};
 const S2=()=>S*zoom;
-let ghosts=[];            // {t,x,y,w,h,rot,recipe,cfg}
-let clip=null;            // {w,h,items:[{t,dx,dy,w,h,rot,recipe,cfg}]}
-let sel=null;             // выделение при копировании
+let ghosts=[];
+let clip=null;
+let sel=null;
 
-// ——— сохранение ———
 try{
   const _snap=snapshot;
   snapshot=function(){
@@ -39,11 +36,16 @@ try{
     }
     return r;
   };
-}catch(e){console.warn('6.42: сохранение голограмм',e);}
+}catch(e){console.warn('6.46: сохранение голограмм',e);}
 
 function cellAt(e){
   if(!e||e.target!==canvas)return null;
-  return screenToCell(e.clientX,e.clientY);
+  try{const c=screenToCell(e.clientX,e.clientY);if(c&&Number.isFinite(c.x)&&Number.isFinite(c.y))return c;}catch(err){}
+  try{
+    const r=canvas.getBoundingClientRect();
+    const px=(e.clientX-r.left)*canvas.width/(r.width||1),py=(e.clientY-r.top)*canvas.height/(r.height||1);
+    return{x:Math.floor((camX+px/zoom)/S),y:Math.floor((camY+py/zoom)/S)};
+  }catch(err){return null;}
 }
 function ghostAt(x,y){
   for(let i=ghosts.length-1;i>=0;i--){
@@ -74,11 +76,8 @@ function toolSize(t){
 }
 function placeGhostAt(t,x,y,rot,recipe){
   const sz=toolSize(t);
-  const g={t,x,y,w:sz.w,h:sz.h,rot:rot||0,recipe:recipe||null};
-  return addGhost(g);
+  return addGhost({t:t,x:x,y:y,w:sz.w,h:sz.h,rot:rot||0,recipe:recipe||null});
 }
-
-// ——— копирование схемы Ctrl+Shift+протяжкой ———
 function copyRegion(x0,y0,x1,y1){
   const ax=Math.min(x0,x1),ay=Math.min(y0,y1),bx=Math.max(x0,x1),by=Math.max(y0,y1);
   const items=[];
@@ -92,25 +91,23 @@ function copyRegion(x0,y0,x1,y1){
     items.push(o);
   }
   if(!items.length){toast('В этой области нет построек');return false;}
-  clip={w:bx-ax,h:by-ay,items};
+  clip={w:bx-ax,h:by-ay,items:items};
   const kinds={};
   items.forEach(i=>{kinds[i.t]=(kinds[i.t]||0)+1;});
   const txt=Object.keys(kinds).map(k=>((buildingNames&&buildingNames[k])||k)+' ×'+kinds[k]).join(', ');
-  toast('Скопировано построек: '+items.length+' — '+txt+'. Shift+ЛКМ, чтобы поставить голограммами');
+  toast('Скопировано построек: '+items.length+' — '+txt);
   return true;
 }
 function pasteClip(cx,cy){
   if(!clip)return false;
   let n=0;
   for(const it of clip.items){
-    const g={t:it.t,x:cx+it.dx,y:cy+it.dy,w:it.w,h:it.h,rot:it.rot||0,recipe:it.recipe||null,cfg:it.cfg};
-    if(addGhost(g))n++;
+    if(addGhost({t:it.t,x:cx+it.dx,y:cy+it.dy,w:it.w,h:it.h,rot:it.rot||0,recipe:it.recipe||null,cfg:it.cfg}))n++;
   }
   toast(n?('Поставлено голограмм: '+n+' из '+clip.items.length):'Здесь нет места для схемы');
   return n>0;
 }
 
-// ——— ввод ———
 function onDown(e){
   if(e.button===2&&e.shiftKey){
     const c=cellAt(e);if(!c)return;
@@ -120,13 +117,13 @@ function onDown(e){
   }
   if(e.button!==0||!e.shiftKey)return;
   const c=cellAt(e);if(!c)return;
-  if(e.ctrlKey||e.metaKey){          // начало выделения для копирования
+  if(e.ctrlKey||e.metaKey){
     e.preventDefault();e.stopImmediatePropagation();
     sel={x0:c.x,y0:c.y,x1:c.x,y1:c.y};
     return;
   }
   e.preventDefault();e.stopImmediatePropagation();
-  if(clip&&(clip.items.length>1||clip.w>1||clip.h>1)){ if(pasteClip(c.x,c.y)){try{render(true);}catch(_){}} return; }
+  if(clip){if(pasteClip(c.x,c.y)){try{render(true);}catch(_){}}return;}
   const t=typeof tool!=='undefined'?tool:null;
   if(!t||t==='repair'||t==='rifle'){toast('Выбери здание в панели, потом Shift+ЛКМ поставит его голограмму');return;}
   if(placeGhostAt(t,c.x,c.y,typeof rot==='number'?rot:0)){toast('Голограмма: '+((buildingNames&&buildingNames[t])||t));try{render(true);}catch(_){}}
@@ -137,7 +134,7 @@ function onMove(e){
   const c=cellAt(e);if(!c)return;
   sel.x1=c.x;sel.y1=c.y;
 }
-function onUp(e){
+function onUp(){
   if(!sel)return;
   const s=sel;sel=null;
   copyRegion(s.x0,s.y0,s.x1,s.y1);
@@ -146,7 +143,6 @@ window.addEventListener('mousedown',onDown,true);
 window.addEventListener('mousemove',onMove,true);
 window.addEventListener('mouseup',onUp,true);
 
-// ——— отрисовка голограмм ———
 const imgs={};
 function iconOf(t){
   if(imgs[t]!==undefined)return imgs[t];
@@ -154,7 +150,7 @@ function iconOf(t){
   try{s=(window.ICONS&&ICONS[t])||null;}catch(e){}
   if(!s){imgs[t]=null;return null;}
   const im=new Image();
-  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.indexOf('xmlns')<0?s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '):s);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.indexOf('xmlns')<0?s.replace('<svg ','<svg xmlns=\"http://www.w3.org/2000/svg\" '):s);
   imgs[t]=im;return im;
 }
 function drawGhosts(){
@@ -173,7 +169,7 @@ function drawGhosts(){
       const s=Math.min(w,h)*.8;
       ctx.globalAlpha=.55;ctx.drawImage(im,px+(w-s)/2,py+(h-s)/2,s,s);ctx.globalAlpha=1;
     }
-    if(g.rot){ // направление манипуляторов и лент
+    if(g.rot){
       ctx.save();ctx.translate(px+w/2,py+h/2);ctx.rotate(g.rot*Math.PI/2);
       ctx.fillStyle='rgba(160,235,255,.75)';
       ctx.beginPath();ctx.moveTo(0,-h*.22);ctx.lineTo(w*.16,0);ctx.lineTo(0,h*.22);ctx.closePath();ctx.fill();ctx.restore();
@@ -191,7 +187,6 @@ function drawGhosts(){
 const _draw=draw;
 draw=function(){const r=_draw.apply(this,arguments);try{drawGhosts();}catch(e){}return r;};
 
-// ——— настоящая постройка убирает голограмму ———
 const _pa=placeAt;
 placeAt=function(x,y){
   if(x>=0&&y>=0&&x<W&&y<H){
@@ -201,7 +196,6 @@ placeAt=function(x,y){
   return _pa.apply(this,arguments);
 };
 
-// ——— меню: очистить все голограммы ———
 try{
   const menu=$('menuPanel');
   if(menu&&!$('mfGhostClear')){
@@ -214,6 +208,7 @@ try{
   }
 }catch(e){}
 
-window.__mfGhosts={get list(){return ghosts;},clear:()=>{ghosts=[];},get clip(){return clip;},copyRegion,pasteClip};
-}catch(e){console.warn('6.42: голограммы не запустились',e);}
+window.__mfGhosts={get list(){return ghosts;},clear:function(){ghosts=[];},get clip(){return clip;},copyRegion:copyRegion,pasteClip:pasteClip,cellAt:cellAt};
+try{console.info('6.46: голограммы включены');}catch(e){}
+}catch(e){console.warn('6.46: голограммы не запустились',e);}
 })();

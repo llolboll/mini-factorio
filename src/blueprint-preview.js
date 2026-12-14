@@ -1,16 +1,29 @@
-// 6.45 — скопированная схема сразу видна под курсором: полупрозрачный предпросмотр всех построек (ленты, манипуляторы, сборщики)
+// 6.46 — скопированная схема сразу видна под курсором: полупрозрачный предпросмотр всех построек (ленты, манипуляторы, сборщики)
 // двигается вместе с мышью, ещё до нажатия. Зажимать Shift для просмотра больше не нужно.
 // Вставка — как раньше: Shift+ЛКМ ставит схему голограммами. Поворот R, отражения X и V тоже сразу видны в предпросмотре.
 (function(){
 'use strict';
 try{
 const G=window.__mfGhosts;
-if(!G||typeof draw!=='function'||typeof canvas==='undefined'){console.warn('6.45: нет голограмм — предпросмотр выключен');return;}
+if(!G||typeof draw!=='function'||typeof canvas==='undefined'){console.warn('6.46: нет голограмм — предпросмотр выключен');return;}
 const COL='rgba(140,235,255,';
+let mx=-1,my=-1,inside=false;
+window.addEventListener('mousemove',e=>{
+  if(!e||e.target!==canvas){inside=false;return;}
+  inside=true;
+  try{
+    if(typeof screenToCell==='function'){const c=screenToCell(e.clientX,e.clientY);if(c){mx=c.x;my=c.y;return;}}
+  }catch(err){}
+  try{
+    const r=canvas.getBoundingClientRect();
+    const px=(e.clientX-r.left)*canvas.width/(r.width||1),py=(e.clientY-r.top)*canvas.height/(r.height||1);
+    mx=Math.floor((camX+px/zoom)/S);my=Math.floor((camY+py/zoom)/S);
+  }catch(err){}
+},true);
 function clipCell(){
-  if(typeof mouseX!=='number'||typeof mouseY!=='number')return null;
-  if(mouseX<0||mouseY<0||mouseX>=W||mouseY>=H)return null;
-  return{x:mouseX,y:mouseY};
+  if(!inside)return null;
+  if(mx<0||my<0||mx>=W||my>=H)return null;
+  return{x:mx,y:my};
 }
 function preview(){
   const c=G.clip,cell=clipCell();
@@ -41,5 +54,6 @@ function preview(){
 const _draw=draw;
 draw=function(){const r=_draw.apply(this,arguments);try{preview();}catch(e){}return r;};
 window.__mfBlueprintPreview=true;
-}catch(e){console.warn('6.45: предпросмотр схемы не запустился',e);}
+try{console.info('6.46: предпросмотр схемы включён');}catch(e){}
+}catch(e){console.warn('6.46: предпросмотр схемы не запустился',e);}
 })();
