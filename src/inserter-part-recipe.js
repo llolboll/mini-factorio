@@ -1,18 +1,21 @@
-// 6.50 — деталь манипулятора в сборщике делается так же быстро, как деталь конвейера, и ресурсов нужно вдвое меньше.
-// В игре эти детали есть только в рецептах сборщика (assemblerRecipes), поэтому прошлые правки их не находили.
-// Было: деталь конвейера — 1 шестерня + 1 железо, 60 тиков; деталь манипулятора — схема + шестерня + железо, 90 тиков.
-// Стало: деталь манипулятора — шестерня + железо, 60 тиков (половина ресурсов конвейера, с округлением вверх).
+// 6.51 — деталь манипулятора: рецепт задаётся явно и восстанавливается, если его нет.
+// Время как у детали конвейера (60), ресурсов вдвое меньше: 1 шестерня + 1 железная пластина.
+// Если сборщик почему-то не показывал рецепт, он добавляется заново с тем же названием.
 (function(){
 'use strict';
 try{
 const A=window.assemblerRecipes;
-if(!A||!A.beltPart||!A.inserterPart){console.warn('6.50: нет рецептов деталей в сборщике');return;}
-const half={};
-for(const k in A.beltPart.input)half[k]=Math.max(1,Math.ceil(A.beltPart.input[k]/2));
-A.inserterPart.input=half;
-A.inserterPart.time=A.beltPart.time;
-console.info('6.50: деталь манипулятора =',JSON.stringify(A.inserterPart.input),'время',A.inserterPart.time,'(конвейер:',JSON.stringify(A.beltPart.input),A.beltPart.time+')');
-try{window.__mf&&window.__mf.toast&&window.__mf.toast('Деталь манипулятора: время как у конвейера, ресурсов вдвое меньше');}catch(e){}
-window.__mfInserterPartRecipe={belt:'beltPart',inserter:'inserterPart',input:A.inserterPart.input,time:A.inserterPart.time};
-}catch(e){console.warn('6.50: правка не запустилась',e);}
+if(!A){console.warn('6.51: нет assemblerRecipes');return;}
+const belt=A.beltPart||{name:'Деталь конвейера ×2',input:{gear:1,ironPlate:1},output:{beltPart:2},time:60};
+const INPUT={gear:1,ironPlate:1};
+A.inserterPart={name:'Деталь манипулятора',input:INPUT,output:{inserterPart:1},time:belt.time||60};
+try{if(window.__mf&&window.__mf.RB)delete window.__mf.RB.inserterPart;}catch(e){}
+try{
+  if(window.names&&!names.inserterPart)names.inserterPart='Деталь манипулятора';
+  if(window.ITEMS&&Array.isArray(ITEMS)&&ITEMS.indexOf('inserterPart')<0)ITEMS.push('inserterPart');
+}catch(e){}
+console.info('6.51: рецепт детали манипулятора =',JSON.stringify(A.inserterPart));
+try{window.__mf&&window.__mf.toast&&window.__mf.toast('Деталь манипулятора: 1 шестерня + 1 железо, 60 тиков');}catch(e){}
+window.__mfInserterPartRecipe=A.inserterPart;
+}catch(e){console.warn('6.51: правка не запустилась',e);}
 })();
