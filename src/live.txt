@@ -9,3 +9,4 @@ ghosts
 blueprint-transform
 blueprint-preview
 ghost-check
+inserter-part-recipe
